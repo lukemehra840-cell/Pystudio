@@ -516,7 +516,8 @@ class FirestoreClassroomRepository(
                 ).await()
             Result.success(assignId)
         } catch (e: Exception) {
-            Result.failure(Exception(toUserFriendlyMessage(e, OperationType.CREATE, path)))
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
         }
     }
 
