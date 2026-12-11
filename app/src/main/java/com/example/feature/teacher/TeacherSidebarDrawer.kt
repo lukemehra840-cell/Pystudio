@@ -94,6 +94,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.curriculum.CurriculumPackage
+import com.example.core.curriculum.TeacherProgramItem
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.designsystem.LocalRadiusTokens
@@ -482,7 +483,7 @@ fun TeacherUniversalSearchDialog(
     val hits = remember(query, activeFilter, students, classrooms, assignments, packages, programs) {
         val all = buildList {
             students.forEach { s ->
-                add(UniversalSearchHit(s.uid, s.displayName.ifBlank { s.userId }, "${s.userId} • ${s.status}", "Students", TeacherModuleRoute.STUDENTS))
+                add(UniversalSearchHit(s.uid, s.displayName.ifBlank { s.userId }, "${s.userId} • ${s.accountStatus}", "Students", TeacherModuleRoute.STUDENTS))
             }
             classrooms.forEach { c ->
                 add(UniversalSearchHit(c.id, c.name, "Code: ${c.joinCode} • ${c.memberUids.size} students", "Classrooms", TeacherModuleRoute.CLASSROOMS))
