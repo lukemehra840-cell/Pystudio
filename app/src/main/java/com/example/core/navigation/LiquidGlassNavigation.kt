@@ -118,9 +118,9 @@ enum class PrimaryDestination(
     val unselectedIcon: ImageVector,
     val testTagName: String
 ) {
-    HOME("Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+    HOME("Today", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
     LEARN("Learn", Icons.Rounded.School, Icons.Outlined.School, "nav_learn"),
-    WORKSPACE("Workspace", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_workspace"),
+    WORKSPACE("Studio", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_workspace"),
     CLASSROOM("Classroom", Icons.Rounded.Groups, Icons.Outlined.Groups, "nav_classroom"),
     PROFILE("Profile", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle, "nav_profile")
 }

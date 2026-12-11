@@ -136,8 +136,11 @@ fun HomeDashboardScreen(
     }
 
     val trackBadge = when (academicTrack) {
+        "CLASS_VI_X" -> "Class VI–X Foundations"
         "CLASS_XI" -> "Class XI Computer Science"
         "CLASS_XII" -> "Class XII Computer Science"
+        "IP" -> "Informatics Practices"
+        "COLLEGE" -> "College CS Track"
         else -> "Independent Developer"
     }
 
@@ -222,6 +225,74 @@ fun HomeDashboardScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.subtleText
                     )
+                }
+            }
+        }
+
+        // Today's Learning Goal & Daily Challenge (Apple Editorial Cards)
+        item {
+            val dailyTarget = 60
+            val goalProgress = (academyStats.xp % dailyTarget).toFloat() / dailyTarget.toFloat()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("Today's Learning Goal", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                Text(
+                                    text = "${academyStats.streakDays} day streak • ${academyStats.xp} XP • $completedLessonsCount/$totalLessonsCount lessons",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.subtleText
+                                )
+                            }
+                            Text(
+                                text = "${(goalProgress * 100).toInt()}%",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { goalProgress.coerceIn(0.05f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape),
+                            color = accent,
+                            trackColor = tokens.dividerColor
+                        )
+                    }
+                }
+
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenLearning)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("DAILY CODING CHALLENGE", style = MaterialTheme.typography.labelSmall, color = accent)
+                            Text("Practice loops, functions & logic", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                            Text("Tap to solve today's interactive exercise in Python 3.12", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(accent.copy(alpha = 0.16f))
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Start challenge", tint = accent)
+                        }
+                    }
                 }
             }
         }

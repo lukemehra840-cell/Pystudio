@@ -1,5 +1,6 @@
 package com.example.feature.onboarding
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WifiOff
@@ -64,14 +67,28 @@ import com.example.core.ui.SheetDetent
 fun OnboardingScreen(
     initialLanguage: String,
     initialTrack: String,
-    onComplete: (mode: String, language: String, track: String) -> Unit
+    onComplete: (mode: String, language: String, track: String) -> Unit,
+    onCompleteExtended: ((mode: String, language: String, track: String, role: String, priorKnowledge: String, dailyGoalMinutes: Int) -> Unit)? = null
 ) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
 
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
     var selectedTrack by remember { mutableStateOf(initialTrack) }
+    var selectedRole by remember { mutableStateOf("STUDENT") }
+    var selectedKnowledge by remember { mutableStateOf("BEGINNER") }
+    var dailyGoalMinutes by remember { mutableStateOf(20) }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showPlacementSheet by remember { mutableStateOf(false) }
+    var placementScore by remember { mutableStateOf<Int?>(null) }
+
+    fun finishOnboarding(mode: String) {
+        if (onCompleteExtended != null) {
+            onCompleteExtended(mode, selectedLanguage, selectedTrack, selectedRole, selectedKnowledge, dailyGoalMinutes)
+        } else {
+            onComplete(mode, selectedLanguage, selectedTrack)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -120,7 +137,7 @@ fun OnboardingScreen(
                         Text(selectedLanguage)
                     }
                     TextButton(
-                        onClick = { onComplete("OFFLINE", selectedLanguage, selectedTrack) },
+                        onClick = { finishOnboarding("OFFLINE") },
                         modifier = Modifier.testTag("onboarding_skip_btn")
                     ) {
                         Text("Skip", color = tokens.subtleText)
@@ -158,19 +175,19 @@ fun OnboardingScreen(
                 )
             }
 
-            // Academic track pills
+            // Role selection (Student, Independent, Teacher)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Choose your learning focus", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                Text("I am a...", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
-                        "CLASS_XI" to "Class XI CS",
-                        "CLASS_XII" to "Class XII CS",
-                        "INDEPENDENT" to "Independent"
-                    ).forEach { (id, label) ->
-                        val active = selectedTrack == id
+                        "STUDENT" to "Student",
+                        "INDEPENDENT" to "Self-Learner",
+                        "TEACHER" to "Teacher"
+                    ).forEach { (roleId, roleLabel) ->
+                        val active = selectedRole == roleId
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -182,8 +199,58 @@ fun OnboardingScreen(
                                     color = if (active) accent else tokens.dividerColor,
                                     shape = RoundedCornerShape(14.dp)
                                 )
+                                .clickable {
+                                    selectedRole = roleId
+                                    if (roleId == "INDEPENDENT") selectedTrack = "INDEPENDENT"
+                                }
+                                .padding(vertical = 10.dp)
+                                .testTag("onboarding_role_$roleId")
+                        ) {
+                            Text(
+                                text = roleLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) accent else tokens.strongText
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "School administrator accounts are provisioned through authorized institutional workflows.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.subtleText
+                )
+            }
+
+            // Academic track pills (scrollable for all 6 Phase 7 tracks)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Choose your learning focus", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "CLASS_VI_X" to "Class VI–X",
+                        "CLASS_XI" to "Class XI CS",
+                        "CLASS_XII" to "Class XII CS",
+                        "IP" to "Informatics Practices",
+                        "COLLEGE" to "College Beginner",
+                        "INDEPENDENT" to "Independent"
+                    ).forEach { (id, label) ->
+                        val active = selectedTrack == id
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                .border(
+                                    width = if (active) 1.25.dp else 0.75.dp,
+                                    color = if (active) accent else tokens.dividerColor,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
                                 .clickable { selectedTrack = id }
-                                .padding(vertical = 12.dp)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                                 .testTag("onboarding_track_$id")
                         ) {
                             Text(
@@ -196,15 +263,72 @@ fun OnboardingScreen(
                 }
             }
 
+            // Prior knowledge & daily goal + optional placement check
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Experience & Daily Goal", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                    TextButton(onClick = { showPlacementSheet = true }) {
+                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(4.dp))
+                        Text(if (placementScore == null) "Placement Check" else "Score: $placementScore/3")
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("BEGINNER" to "New to Code", "BASICS" to "Know Basics", "INTERMEDIATE" to "Intermediate").forEach { (id, label) ->
+                        val active = selectedKnowledge == id
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
+                                .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
+                                .clickable { selectedKnowledge = id }
+                                .padding(vertical = 10.dp)
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(10, 20, 30, 45).forEach { mins ->
+                        val active = dailyGoalMinutes == mins
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
+                                .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
+                                .clickable { dailyGoalMinutes = mins }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text("$mins min/day", style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                        }
+                    }
+                }
+            }
+
             // Three clear primary choices
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OnboardingChoiceCard(
-                    title = "Join my classroom",
-                    subtitle = "Connect with your teacher, access class assignments, and sync progress securely.",
+                    title = if (selectedRole == "TEACHER") "Open Teacher Classroom" else "Join my classroom",
+                    subtitle = if (selectedRole == "TEACHER") "Create classrooms, publish PDF assignments, and review student code."
+                    else "Connect with your teacher, access class assignments, and sync progress securely.",
                     icon = Icons.Rounded.Groups,
                     highlighted = true,
                     testTag = "onboarding_join_classroom",
-                    onClick = { onComplete("CLASSROOM", selectedLanguage, selectedTrack) }
+                    onClick = { finishOnboarding("CLASSROOM") }
                 )
                 OnboardingChoiceCard(
                     title = "Learn independently",
@@ -212,7 +336,7 @@ fun OnboardingScreen(
                     icon = Icons.Rounded.School,
                     highlighted = false,
                     testTag = "onboarding_learn_independent",
-                    onClick = { onComplete("INDEPENDENT", selectedLanguage, selectedTrack) }
+                    onClick = { finishOnboarding("INDEPENDENT") }
                 )
                 OnboardingChoiceCard(
                     title = "Continue offline",
@@ -220,7 +344,7 @@ fun OnboardingScreen(
                     icon = Icons.Rounded.WifiOff,
                     highlighted = false,
                     testTag = "onboarding_continue_offline",
-                    onClick = { onComplete("OFFLINE", selectedLanguage, selectedTrack) }
+                    onClick = { finishOnboarding("OFFLINE") }
                 )
             }
         }
@@ -272,6 +396,87 @@ fun OnboardingScreen(
                             Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = accent)
                         }
                     }
+                }
+            }
+        }
+        // Optional quick placement assessment sheet
+        PyStudioExpandableBottomSheet(
+            visible = showPlacementSheet,
+            title = "Quick Placement Check",
+            subtitle = "Answer 3 quick questions so PyStudio can tailor your starting lessons.",
+            initialDetent = SheetDetent.MEDIUM,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showPlacementSheet = false },
+            testTagName = "onboarding_placement_sheet"
+        ) {
+            var q1 by remember { mutableStateOf(-1) }
+            var q2 by remember { mutableStateOf(-1) }
+            var q3 by remember { mutableStateOf(-1) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlacementQuestion(
+                    prompt = "1. What does print(2 + 3 * 2) output in Python?",
+                    options = listOf("10", "8", "232"),
+                    selectedIndex = q1,
+                    onSelect = { q1 = it }
+                )
+                PlacementQuestion(
+                    prompt = "2. Which keyword defines a function in Python?",
+                    options = listOf("func", "define", "def"),
+                    selectedIndex = q2,
+                    onSelect = { q2 = it }
+                )
+                PlacementQuestion(
+                    prompt = "3. What is the index of the first item in a Python list?",
+                    options = listOf("0", "1", "-1"),
+                    selectedIndex = q3,
+                    onSelect = { q3 = it }
+                )
+                Button(
+                    onClick = {
+                        val score = (if (q1 == 1) 1 else 0) + (if (q2 == 2) 1 else 0) + (if (q3 == 0) 1 else 0)
+                        placementScore = score
+                        selectedKnowledge = when (score) {
+                            3 -> "INTERMEDIATE"
+                            2 -> "BASICS"
+                            else -> "BEGINNER"
+                        }
+                        showPlacementSheet = false
+                    },
+                    enabled = q1 >= 0 && q2 >= 0 && q3 >= 0,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Apply Placement Recommendation")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlacementQuestion(
+    prompt: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    val tokens = LocalGlassTokens.current
+    val accent = LocalAccentColor.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(prompt, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { idx, opt ->
+                val active = selectedIndex == idx
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                        .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                        .clickable { onSelect(idx) }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(opt, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
                 }
             }
         }
@@ -327,6 +532,87 @@ private fun OnboardingChoiceCard(
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = titleColor)
             Spacer(Modifier.height(2.dp))
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+        }
+        // Optional quick placement assessment sheet
+        PyStudioExpandableBottomSheet(
+            visible = showPlacementSheet,
+            title = "Quick Placement Check",
+            subtitle = "Answer 3 quick questions so PyStudio can tailor your starting lessons.",
+            initialDetent = SheetDetent.MEDIUM,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showPlacementSheet = false },
+            testTagName = "onboarding_placement_sheet"
+        ) {
+            var q1 by remember { mutableStateOf(-1) }
+            var q2 by remember { mutableStateOf(-1) }
+            var q3 by remember { mutableStateOf(-1) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlacementQuestion(
+                    prompt = "1. What does print(2 + 3 * 2) output in Python?",
+                    options = listOf("10", "8", "232"),
+                    selectedIndex = q1,
+                    onSelect = { q1 = it }
+                )
+                PlacementQuestion(
+                    prompt = "2. Which keyword defines a function in Python?",
+                    options = listOf("func", "define", "def"),
+                    selectedIndex = q2,
+                    onSelect = { q2 = it }
+                )
+                PlacementQuestion(
+                    prompt = "3. What is the index of the first item in a Python list?",
+                    options = listOf("0", "1", "-1"),
+                    selectedIndex = q3,
+                    onSelect = { q3 = it }
+                )
+                Button(
+                    onClick = {
+                        val score = (if (q1 == 1) 1 else 0) + (if (q2 == 2) 1 else 0) + (if (q3 == 0) 1 else 0)
+                        placementScore = score
+                        selectedKnowledge = when (score) {
+                            3 -> "INTERMEDIATE"
+                            2 -> "BASICS"
+                            else -> "BEGINNER"
+                        }
+                        showPlacementSheet = false
+                    },
+                    enabled = q1 >= 0 && q2 >= 0 && q3 >= 0,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Apply Placement Recommendation")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlacementQuestion(
+    prompt: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    val tokens = LocalGlassTokens.current
+    val accent = LocalAccentColor.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(prompt, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { idx, opt ->
+                val active = selectedIndex == idx
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                        .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                        .clickable { onSelect(idx) }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(opt, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                }
+            }
         }
     }
 }

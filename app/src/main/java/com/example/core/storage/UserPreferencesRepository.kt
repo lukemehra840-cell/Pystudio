@@ -42,7 +42,12 @@ data class UserPreferences(
     val ttsNarrationEnabled: Boolean = false,
     val aiAssistantConsented: Boolean = false,
     val browserSearchEngine: String = "DuckDuckGo",
-    val executionTimeoutSec: Int = 15
+    val executionTimeoutSec: Int = 15,
+    // Phase 7 preferences
+    val userRole: String = "STUDENT", // STUDENT, INDEPENDENT, TEACHER
+    val priorKnowledge: String = "BEGINNER", // BEGINNER, BASICS, INTERMEDIATE
+    val dailyGoalMinutes: Int = 20,
+    val dynamicColorEnabled: Boolean = false
 ) {
     fun toGlassSettings(): GlassVisualSettings = GlassVisualSettings(
         glassIntensity = glassIntensity,
@@ -79,6 +84,10 @@ class UserPreferencesRepository(private val context: Context) {
         val AI_CONSENTED = booleanPreferencesKey("ai_assistant_consented")
         val SEARCH_ENGINE = stringPreferencesKey("browser_search_engine")
         val EXEC_TIMEOUT_SEC = intPreferencesKey("execution_timeout_sec")
+        val USER_ROLE = stringPreferencesKey("user_role")
+        val PRIOR_KNOWLEDGE = stringPreferencesKey("prior_knowledge")
+        val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color_enabled")
     }
 
     val preferences: Flow<UserPreferences> = context.pyStudioDataStore.data.map { prefs ->
@@ -108,7 +117,11 @@ class UserPreferencesRepository(private val context: Context) {
             ttsNarrationEnabled = prefs[Keys.TTS_NARRATION] ?: false,
             aiAssistantConsented = prefs[Keys.AI_CONSENTED] ?: false,
             browserSearchEngine = prefs[Keys.SEARCH_ENGINE] ?: "DuckDuckGo",
-            executionTimeoutSec = prefs[Keys.EXEC_TIMEOUT_SEC] ?: 15
+            executionTimeoutSec = prefs[Keys.EXEC_TIMEOUT_SEC] ?: 15,
+            userRole = prefs[Keys.USER_ROLE] ?: "STUDENT",
+            priorKnowledge = prefs[Keys.PRIOR_KNOWLEDGE] ?: "BEGINNER",
+            dailyGoalMinutes = prefs[Keys.DAILY_GOAL_MINUTES] ?: 20,
+            dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR] ?: false
         )
     }
 
@@ -127,12 +140,24 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setHapticFeedback(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = v }
     suspend fun setShowCodingToolbar(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.SHOW_CODING_TOOLBAR] = v }
     suspend fun setAutoSave(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.AUTO_SAVE] = v }
-    suspend fun completeOnboarding(mode: String, language: String, track: String) = context.pyStudioDataStore.edit {
+    suspend fun completeOnboarding(
+        mode: String,
+        language: String,
+        track: String,
+        role: String = "STUDENT",
+        priorKnowledge: String = "BEGINNER",
+        dailyGoalMinutes: Int = 20
+    ) = context.pyStudioDataStore.edit {
         it[Keys.ONBOARDING_COMPLETED] = true
         it[Keys.ONBOARDING_MODE] = mode
         it[Keys.EXPLANATION_LANGUAGE] = language
         it[Keys.ACADEMIC_TRACK] = track
+        it[Keys.USER_ROLE] = role
+        it[Keys.PRIOR_KNOWLEDGE] = priorKnowledge
+        it[Keys.DAILY_GOAL_MINUTES] = dailyGoalMinutes.coerceIn(5, 120)
+        it[Keys.DAILY_GOAL_XP] = (dailyGoalMinutes * 3).coerceIn(20, 300)
     }
+    suspend fun setDynamicColorEnabled(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.DYNAMIC_COLOR] = v }
     suspend fun setExplanationLanguage(lang: String) = context.pyStudioDataStore.edit { it[Keys.EXPLANATION_LANGUAGE] = lang }
     suspend fun setAcademicTrack(track: String) = context.pyStudioDataStore.edit { it[Keys.ACADEMIC_TRACK] = track }
     suspend fun setDailyGoalXp(xp: Int) = context.pyStudioDataStore.edit { it[Keys.DAILY_GOAL_XP] = xp.coerceIn(20, 300) }

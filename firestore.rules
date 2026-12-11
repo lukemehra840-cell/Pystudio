@@ -50,8 +50,8 @@ service cloud.firestore {
     function isValidUserProfile(data) {
       return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
-        data.role in ['student', 'teacher'] &&
-        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.role in ['student', 'teacher', 'school_admin'] &&
+        data.classLevel in ['CLASS_VI_X', 'CLASS_XI', 'CLASS_XII', 'IP', 'COLLEGE', 'INDEPENDENT'] &&
         data.preferredLanguage in ['English', 'Hindi', 'Hinglish'] &&
         (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
         (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 32)) &&
@@ -73,7 +73,7 @@ service cloud.firestore {
 
     function isValidPractical(data) {
       return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
-        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.classLevel in ['CLASS_VI_X', 'CLASS_XI', 'CLASS_XII', 'IP', 'COLLEGE', 'INDEPENDENT'] &&
         data.aim is string && data.aim.size() >= 1 && data.aim.size() <= 1000 &&
         (!('algorithm' in data) || (data.algorithm is string && data.algorithm.size() <= 8000)) &&
         data.sourceCode is string && data.sourceCode.size() <= 40000 &&
@@ -95,7 +95,7 @@ service cloud.firestore {
 
     function isValidClassroom(data) {
       return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
-        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.classLevel in ['CLASS_VI_X', 'CLASS_XI', 'CLASS_XII', 'IP', 'COLLEGE', 'INDEPENDENT'] &&
         (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
         (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 20)) &&
         data.joinCode is string && data.joinCode.size() >= 4 && data.joinCode.size() <= 16 &&
@@ -112,7 +112,7 @@ service cloud.firestore {
     function isValidClassroomInvite(data) {
       return data.classroomId is string && isValidId(data.classroomId) &&
         data.classroomName is string && data.classroomName.size() >= 2 && data.classroomName.size() <= 100 &&
-        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.classLevel in ['CLASS_VI_X', 'CLASS_XI', 'CLASS_XII', 'IP', 'COLLEGE', 'INDEPENDENT'] &&
         (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
         data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80 &&
         data.active is bool &&

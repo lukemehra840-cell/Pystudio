@@ -270,7 +270,8 @@ fun PyStudioAppRoot(
     PyStudioTheme(
         themeMode = prefs.themeMode,
         accentPreset = prefs.accentPreset,
-        glassSettings = prefs.toGlassSettings()
+        glassSettings = prefs.toGlassSettings(),
+        dynamicColorEnabled = prefs.dynamicColorEnabled
     ) {
         val imeVisible = WindowInsets.isImeVisible
 
@@ -290,6 +291,9 @@ fun PyStudioAppRoot(
                     initialTrack = prefs.academicTrack,
                     onComplete = { mode, lang, track ->
                         vm.completeOnboarding(mode, lang, track)
+                    },
+                    onCompleteExtended = { mode, lang, track, role, knowledge, goalMins ->
+                        vm.completeOnboarding(mode, lang, track, role, knowledge, goalMins)
                     }
                 )
             } else {

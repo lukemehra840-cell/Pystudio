@@ -2,10 +2,33 @@ package com.example.core.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+@Immutable
+data class SpacingTokens(
+    val xs: Dp = 4.dp,
+    val sm: Dp = 8.dp,
+    val md: Dp = 12.dp,
+    val lg: Dp = 16.dp,
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 32.dp
+)
+
+@Immutable
+data class RadiusTokens(
+    val sm: Dp = 10.dp,
+    val md: Dp = 16.dp,
+    val lg: Dp = 22.dp,
+    val xl: Dp = 28.dp,
+    val pill: Dp = 999.dp
+)
 
 enum class IdeThemeMode(val displayName: String, val isDark: Boolean) {
+    SYSTEM_ADAPTIVE("System Adaptive", true),
     AMOLED_BLACK("Pure Black Dark", true),
     LIQUID_GLASS_LIGHT("Pure White Light", false),
+    MIDNIGHT_BLUE("Midnight Blue", true),
     LIQUID_GLASS_DARK("Obsidian Glass", true),
     VSCODE_DARK("VS Code Dark", true),
     MONOKAI("Monokai Pro", true),
@@ -276,6 +299,35 @@ fun syntaxColorsFor(mode: IdeThemeMode): SyntaxColors = when (mode) {
         terminalPrompt = Color(0xFF88C0D0),
         terminalInfo = Color(0xFF81A1C1)
     )
+    IdeThemeMode.MIDNIGHT_BLUE -> SyntaxColors(
+        editorBackground = Color(0xFF070D19),
+        gutterBackground = Color(0xFF0A1222),
+        activeLineBackground = Color(0xFF132038),
+        lineNumber = Color(0xFF5A6B8C),
+        activeLineNumber = Color(0xFFE2E8F0),
+        plainText = Color(0xFFF1F5F9),
+        keyword = Color(0xFF38BDF8),
+        builtin = Color(0xFFA78BFA),
+        string = Color(0xFF4ADE80),
+        number = Color(0xFFFBBF24),
+        comment = Color(0xFF64748B),
+        functionName = Color(0xFF60A5FA),
+        className = Color(0xFFF472B6),
+        decorator = Color(0xFFFB7185),
+        operator = Color(0xFF94A3B8),
+        punctuation = Color(0xFFCBD5E1),
+        errorUnderline = Color(0xFFF87171),
+        warningUnderline = Color(0xFFFBBF24),
+        breakpointColor = Color(0xFFF87171),
+        debugLineHighlight = Color(0x33FBBF24),
+        selectionBackground = Color(0x3338BDF8),
+        cursorColor = Color(0xFF38BDF8),
+        terminalSuccess = Color(0xFF4ADE80),
+        terminalError = Color(0xFFF87171),
+        terminalPrompt = Color(0xFF38BDF8),
+        terminalInfo = Color(0xFF94A3B8)
+    )
+    IdeThemeMode.SYSTEM_ADAPTIVE -> syntaxColorsFor(IdeThemeMode.AMOLED_BLACK)
 }
 
 fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassTokens {
@@ -302,6 +354,7 @@ fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassToke
         // Pure Black AMOLED & Neutral Dark Surfaces (zero blue glowing borders)
         val canvas = when (mode) {
             IdeThemeMode.AMOLED_BLACK -> Color(0xFF000000)
+            IdeThemeMode.MIDNIGHT_BLUE -> Color(0xFF070D19)
             IdeThemeMode.VSCODE_DARK -> Color(0xFF181818)
             IdeThemeMode.MONOKAI -> Color(0xFF1E1F1A)
             IdeThemeMode.DRACULA -> Color(0xFF1E202B)
@@ -310,6 +363,7 @@ fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassToke
         }
         val secondarySurface = when (mode) {
             IdeThemeMode.AMOLED_BLACK -> Color(0xFF111111)
+            IdeThemeMode.MIDNIGHT_BLUE -> Color(0xFF0F1A2E)
             IdeThemeMode.VSCODE_DARK -> Color(0xFF222222)
             IdeThemeMode.MONOKAI -> Color(0xFF272822)
             IdeThemeMode.DRACULA -> Color(0xFF282A36)
@@ -318,6 +372,7 @@ fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassToke
         }
         val elevatedSurface = when (mode) {
             IdeThemeMode.AMOLED_BLACK -> Color(0xFF1C1C1E)
+            IdeThemeMode.MIDNIGHT_BLUE -> Color(0xFF182742)
             IdeThemeMode.VSCODE_DARK -> Color(0xFF2B2B2B)
             IdeThemeMode.MONOKAI -> Color(0xFF32332B)
             IdeThemeMode.DRACULA -> Color(0xFF313442)

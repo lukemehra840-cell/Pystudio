@@ -1034,9 +1034,16 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     }
 
     // Onboarding & Settings
-    fun completeOnboarding(mode: String, language: String, track: String) {
+    fun completeOnboarding(
+        mode: String,
+        language: String,
+        track: String,
+        role: String = "STUDENT",
+        priorKnowledge: String = "BEGINNER",
+        dailyGoalMinutes: Int = 20
+    ) {
         viewModelScope.launch {
-            prefsRepo.completeOnboarding(mode, language, track)
+            prefsRepo.completeOnboarding(mode, language, track, role, priorKnowledge, dailyGoalMinutes)
             workspaceRepo.updateAcademyPrefs(null, language)
             when (mode) {
                 "CLASSROOM" -> navigateTo(PrimaryDestination.CLASSROOM)
@@ -1045,6 +1052,8 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             }
         }
     }
+
+    fun setDynamicColorEnabled(v: Boolean) = viewModelScope.launch { prefsRepo.setDynamicColorEnabled(v) }
 
     fun setThemeMode(m: IdeThemeMode) = viewModelScope.launch { prefsRepo.setThemeMode(m) }
     fun setAccentPreset(a: AccentPreset) = viewModelScope.launch { prefsRepo.setAccentPreset(a) }

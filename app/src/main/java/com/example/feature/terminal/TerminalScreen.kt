@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -258,19 +259,21 @@ fun TerminalScreen(
                     )
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("terminal_output_list")
-                ) {
-                    items(filteredEntries, key = { it.id }) { entry ->
-                        TerminalLineItem(
-                            entry = entry,
-                            fontSizeSp = terminalFontSizeSp,
-                            onJumpToTraceback = onJumpToTraceback
-                        )
+                SelectionContainer(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("terminal_output_list")
+                    ) {
+                        items(filteredEntries, key = { it.id }) { entry ->
+                            TerminalLineItem(
+                                entry = entry,
+                                fontSizeSp = terminalFontSizeSp,
+                                onJumpToTraceback = onJumpToTraceback
+                            )
+                        }
                     }
                 }
             }
@@ -452,9 +455,13 @@ private fun TerminalLineItem(
         ConsoleLineKind.SYSTEM -> syntax.terminalInfo
     }
 
+    val annotated = remember(entry.text, color) {
+        AnsiTextParser.parse(entry.text, color)
+    }
+
     Column {
         Text(
-            text = entry.text,
+            text = annotated,
             fontFamily = JetBrainsMonoFontFamily,
             fontSize = fontSizeSp.sp,
             lineHeight = (fontSizeSp * 1.4f).sp,
