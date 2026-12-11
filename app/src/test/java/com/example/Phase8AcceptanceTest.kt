@@ -15,7 +15,7 @@ import com.example.core.designsystem.InterFontFamily
 import com.example.core.designsystem.PyStudioCodeTypography
 import com.example.core.designsystem.PyStudioTypography
 import com.example.core.designsystem.statusColorsFor
-import com.example.core.firebase.CloudAssignment
+import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudSubmission
 import com.example.core.productivity.AcademicInboxCategory
 import com.example.core.productivity.ProductivityRepository
@@ -161,8 +161,8 @@ class Phase8AcceptanceTest {
     fun `productivity engine builds smart inbox and parses csv and json timetables`() {
         val prod = ProductivityRepository()
         val assignments = listOf(
-            CloudAssignment(id = "a1", classroomId = "c1", title = "Graded Lab", maxMarks = 20),
-            CloudAssignment(id = "a2", classroomId = "c1", title = "Pending Homework", maxMarks = 10, dueDateEpochMs = System.currentTimeMillis() + 3600_000L)
+            CloudClassroomAssignment(id = "a1", classroomId = "c1", title = "Graded Lab", maxMarks = 20L),
+            CloudClassroomAssignment(id = "a2", classroomId = "c1", title = "Pending Homework", maxMarks = 10L, dueLabel = "Due Today")
         )
         val submissions = listOf(
             CloudSubmission(id = "s1", assignmentId = "a1", status = "graded", marksAwarded = 19)

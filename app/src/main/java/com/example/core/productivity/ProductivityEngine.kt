@@ -1,6 +1,6 @@
 package com.example.core.productivity
 
-import com.example.core.firebase.CloudAssignment
+import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudSubmission
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,26 +131,27 @@ class ProductivityRepository {
     val personalTasks: StateFlow<List<PersonalTaskItem>> = _personalTasks.asStateFlow()
 
     fun buildSmartInbox(
-        assignments: List<CloudAssignment>,
-        submissions: List<CloudSubmission>,
-        nowMs: Long = System.currentTimeMillis()
+        assignments: List<CloudClassroomAssignment>,
+        submissions: List<CloudSubmission>
     ): List<AcademicInboxItem> {
         val subByAssignment = submissions.associateBy { it.assignmentId }
         val items = assignments.map { a ->
             val sub = subByAssignment[a.id]
+            val isUrgentDue = a.dueLabel.contains("today", ignoreCase = true) ||
+                a.dueLabel.contains("tomorrow", ignoreCase = true)
             val category = when {
                 sub != null && sub.status.equals("graded", ignoreCase = true) -> AcademicInboxCategory.COMPLETED
                 sub != null && sub.status.equals("returned", ignoreCase = true) -> AcademicInboxCategory.NEEDS_CORRECTION
                 sub != null -> AcademicInboxCategory.AWAITING_FEEDBACK
-                a.dueDateEpochMs != null && (a.dueDateEpochMs - nowMs) <= 48 * 3_600_000L -> AcademicInboxCategory.DUE_SOON
+                isUrgentDue -> AcademicInboxCategory.DUE_SOON
                 else -> AcademicInboxCategory.NEW
             }
             AcademicInboxItem(
                 id = "inbox_${a.id}",
                 title = a.title,
-                subtitle = "${a.type} • ${a.maxMarks} marks",
+                subtitle = "${a.assignmentType} • ${a.maxMarks} marks • ${a.dueLabel}",
                 category = category,
-                deadlineEpochMs = a.dueDateEpochMs,
+                deadlineEpochMs = null,
                 importance = if (category == AcademicInboxCategory.DUE_SOON || category == AcademicInboxCategory.NEEDS_CORRECTION) 3 else 2,
                 sourceType = "assignment",
                 sourceId = a.id

@@ -58,8 +58,8 @@ import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.designsystem.LocalRadiusTokens
 import com.example.core.designsystem.LocalSpacingTokens
 import com.example.core.designsystem.LocalStatusColors
-import com.example.core.firebase.ClassroomSummary
-import com.example.core.firebase.CloudAssignment
+import com.example.core.firebase.CloudClassroom
+import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudSubmission
 import com.example.core.firebase.CloudUserProfile
 import com.example.core.productivity.AcademicInboxItem
@@ -75,9 +75,9 @@ import com.example.feature.productivity.ProductivityHubScreen
 @Composable
 fun TeacherWorkspaceShell(
     teacherName: String,
-    classrooms: List<ClassroomSummary>,
-    selectedClassroom: ClassroomSummary?,
-    assignments: List<CloudAssignment>,
+    classrooms: List<CloudClassroom>,
+    selectedClassroom: CloudClassroom?,
+    assignments: List<CloudClassroomAssignment>,
     submissions: List<CloudSubmission>,
     students: List<CloudUserProfile>,
     unreadNotifications: Int,
@@ -92,16 +92,16 @@ fun TeacherWorkspaceShell(
     inboxItems: List<AcademicInboxItem>,
     timetable: List<TimetableEntry>,
     personalTasks: List<PersonalTaskItem>,
-    onSelectClassroom: (ClassroomSummary) -> Unit,
-    onCreateAssignment: (classroomId: String, title: String, instructions: String, type: String, maxMarks: Int) -> Unit,
-    onPublishLesson: (classroomId: String, title: String, content: String, starterCode: String) -> Unit,
-    onPublishAnnouncement: (classroomId: String, title: String, body: String) -> Unit,
-    onGradeSubmission: (submissionId: String, score: Int, feedback: String) -> Unit,
+    onSelectClassroom: (CloudClassroom) -> Unit,
+    onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String, assignmentType: String, quizQuestionsJson: String) -> Unit,
+    onPublishLesson: (classroomId: String, title: String, summary: String, bodyMarkdown: String, starterCode: String, language: String) -> Unit,
+    onPublishAnnouncement: (classroomId: String, memberUids: List<String>, title: String, body: String) -> Unit,
+    onGradeSubmission: (submissionId: String, marksAwarded: Long, feedback: String, status: String) -> Unit,
     onToggleStudentStatus: (uid: String, status: String) -> Unit,
-    onUpdateStudentProfile: (uid: String, displayName: String, classLevel: String, section: String) -> Unit,
-    onEnrollStudentInClass: (uid: String, classroomId: String) -> Unit,
-    onSaveAttendance: (classroomId: String, dateKey: String, presentUids: Set<String>, absentUids: Set<String>) -> Unit,
-    onBulkEnrollCsv: (csvText: String, classroomId: String?) -> Unit,
+    onUpdateStudentProfile: (studentUid: String, classLevel: String, section: String, rollNumber: String) -> Unit,
+    onEnrollStudentInClass: (classroomId: String, studentUid: String) -> Unit,
+    onSaveAttendance: (classroomId: String, dateKey: String, presentUids: List<String>, absentUids: List<String>) -> Unit,
+    onBulkEnrollCsv: (classroomId: String, csvText: String) -> Unit,
     onToggleCourse: (courseId: String, enabled: Boolean) -> Unit,
     onImportPackage: (CurriculumPackage, replaceAll: Boolean) -> Unit,
     onRemovePackage: (packageId: String) -> Unit,

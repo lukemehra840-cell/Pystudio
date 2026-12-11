@@ -660,41 +660,39 @@ class DynamicCurriculumRepository(private val storageDir: File) {
     fun buildBuiltInPackage(): CurriculumPackage {
         val groupedByTrack = CurriculumCatalog.lessons.groupBy { it.track }
         val courses = groupedByTrack.entries.map { (track, lessons) ->
-            val byChapter = lessons.groupBy { it.chapter }
+            val byChapter = lessons.groupBy { it.unitTitle }
             val chapters = byChapter.entries.mapIndexed { chIdx, (chapterTitle, chLessons) ->
                 val chId = "${track.id}_ch_${chIdx + 1}"
                 val dynLessons = chLessons.mapIndexed { lIdx, l ->
                     val blocks = mutableListOf<ContentBlock>()
-                    blocks += ContentBlock("blk_${l.id}_h", ContentBlockType.HEADING, title = l.title, body = l.chapter)
-                    blocks += ContentBlock("blk_${l.id}_p", ContentBlockType.PARAGRAPH, body = l.explanationEn)
+                    blocks += ContentBlock("blk_${l.id}_h", ContentBlockType.HEADING, title = l.title, body = l.unitTitle)
+                    blocks += ContentBlock("blk_${l.id}_p", ContentBlockType.PARAGRAPH, body = l.summaryEn)
                     if (l.starterCode.isNotBlank()) {
                         blocks += ContentBlock(
                             id = "blk_${l.id}_code",
                             type = ContentBlockType.EDITABLE_CODE,
                             title = "Interactive Practice",
-                            body = l.challengePromptEn,
+                            body = l.hint,
                             code = l.starterCode,
                             language = track.extension
                         )
                     }
-                    l.mcqs.forEachIndexed { mIdx, mcq ->
-                        blocks += ContentBlock(
-                            id = "blk_${l.id}_mcq_$mIdx",
-                            type = ContentBlockType.MCQ,
-                            title = "Concept Check ${mIdx + 1}",
-                            body = mcq.questionEn,
-                            options = mcq.options,
-                            correctIndices = listOf(mcq.correctIndex),
-                            explanation = mcq.explanationEn,
-                            marks = 5
-                        )
-                    }
+                    blocks += ContentBlock(
+                        id = "blk_${l.id}_mcq_0",
+                        type = ContentBlockType.MCQ,
+                        title = "Concept Check",
+                        body = l.mcq.questionEn,
+                        options = l.mcq.options,
+                        correctIndices = listOf(l.mcq.correctIndex),
+                        explanation = l.mcq.explanationEn,
+                        marks = 5
+                    )
                     DynamicLesson(
                         id = l.id,
                         title = l.title,
                         chapterId = chId,
                         courseId = track.id,
-                        summary = l.explanationEn.take(140),
+                        summary = l.summaryEn.take(140),
                         blocks = blocks,
                         availableLanguages = listOf("English", "Hindi", "Hinglish"),
                         status = ContentLifecycleState.PUBLISHED,

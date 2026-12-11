@@ -1436,9 +1436,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 createAssignmentAsTeacher(
                     classroomId = classroomId,
                     title = "${target.label}: ${item.title}",
-                    instructions = "${item.objective}\n\nStarter:\n${item.starterCode}",
-                    type = target.name.lowercase(),
-                    maxMarks = 20
+                    instructions = item.objective.ifBlank { item.title },
+                    language = "Python",
+                    starterCode = item.starterCode,
+                    maxMarks = 20L,
+                    dueLabel = "This week",
+                    assignmentType = target.name
                 )
             }
             ProgramConvertTarget.PRACTICAL -> {
@@ -1458,8 +1461,10 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 publishLessonAsTeacher(
                     classroomId = classroomId,
                     title = item.title,
-                    content = "${item.objective}\n\n```python\n${item.sourceCode}\n```",
-                    starterCode = item.starterCode
+                    summary = item.objective.ifBlank { item.title },
+                    bodyMarkdown = "${item.objective}\n\n```python\n${item.sourceCode}\n```",
+                    starterCode = item.starterCode,
+                    language = "Python"
                 )
             }
         }
@@ -1473,10 +1478,10 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
 
     fun runPythonSnippet(code: String) {
         val workDir = _uiState.value.activeProject?.let { File(it.rootPath) } ?: fileManager.workspaceRoot
-        executionManager.runPythonCode(
-            code = code,
+        executionManager.runScript(
+            source = code,
+            fileName = "lesson_snippet.py",
             workingDir = workDir,
-            timeoutSeconds = preferences.value.executionTimeoutSec,
             debugMode = false
         )
         openSecondary(SecondaryScreen.TERMINAL)

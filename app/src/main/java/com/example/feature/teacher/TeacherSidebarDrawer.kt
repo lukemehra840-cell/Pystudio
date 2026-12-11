@@ -98,8 +98,8 @@ import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.designsystem.LocalRadiusTokens
 import com.example.core.designsystem.LocalSpacingTokens
-import com.example.core.firebase.ClassroomSummary
-import com.example.core.firebase.CloudAssignment
+import com.example.core.firebase.CloudClassroom
+import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudUserProfile
 
 /**
@@ -186,15 +186,15 @@ enum class TeacherModuleRoute(
 fun TeacherSidebarDrawer(
     isOpen: Boolean,
     teacherName: String,
-    classrooms: List<ClassroomSummary>,
-    selectedClassroom: ClassroomSummary?,
+    classrooms: List<CloudClassroom>,
+    selectedClassroom: CloudClassroom?,
     activeRoute: TeacherModuleRoute,
     recentRoutes: List<TeacherModuleRoute>,
     pinnedRoutes: Set<TeacherModuleRoute>,
     unreadNotifications: Int,
     onSelectRoute: (TeacherModuleRoute) -> Unit,
     onTogglePin: (TeacherModuleRoute) -> Unit,
-    onSelectClassroom: (ClassroomSummary) -> Unit,
+    onSelectClassroom: (CloudClassroom) -> Unit,
     onOpenUniversalSearch: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -466,8 +466,8 @@ data class UniversalSearchHit(
 @Composable
 fun TeacherUniversalSearchDialog(
     students: List<CloudUserProfile>,
-    classrooms: List<ClassroomSummary>,
-    assignments: List<CloudAssignment>,
+    classrooms: List<CloudClassroom>,
+    assignments: List<CloudClassroomAssignment>,
     packages: List<CurriculumPackage>,
     programs: List<TeacherProgramItem>,
     onSelectHit: (UniversalSearchHit) -> Unit,
@@ -485,10 +485,10 @@ fun TeacherUniversalSearchDialog(
                 add(UniversalSearchHit(s.uid, s.displayName.ifBlank { s.userId }, "${s.userId} • ${s.status}", "Students", TeacherModuleRoute.STUDENTS))
             }
             classrooms.forEach { c ->
-                add(UniversalSearchHit(c.id, c.name, "Code: ${c.joinCode} • ${c.studentCount} students", "Classrooms", TeacherModuleRoute.CLASSROOMS))
+                add(UniversalSearchHit(c.id, c.name, "Code: ${c.joinCode} • ${c.memberUids.size} students", "Classrooms", TeacherModuleRoute.CLASSROOMS))
             }
             assignments.forEach { a ->
-                add(UniversalSearchHit(a.id, a.title, "${a.type} • ${a.maxMarks} marks", "Assignments", TeacherModuleRoute.ASSIGNMENTS))
+                add(UniversalSearchHit(a.id, a.title, "${a.assignmentType} • ${a.maxMarks} marks", "Assignments", TeacherModuleRoute.ASSIGNMENTS))
             }
             packages.forEach { pkg ->
                 add(UniversalSearchHit(pkg.packageId, pkg.title, "v${pkg.version} • ${pkg.lessonCount} lessons", "Packages", TeacherModuleRoute.CONTENT_PACKAGES))
@@ -604,7 +604,7 @@ enum class TeacherCreateOption(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TeacherUniversalCreateSheet(
-    selectedClassroom: ClassroomSummary?,
+    selectedClassroom: CloudClassroom?,
     recentTypes: List<TeacherCreateOption>,
     onSelectOption: (TeacherCreateOption, importJson: Boolean) -> Unit,
     onDismiss: () -> Unit
