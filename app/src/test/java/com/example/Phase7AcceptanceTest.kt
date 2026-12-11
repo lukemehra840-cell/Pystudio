@@ -3,6 +3,8 @@ package com.example
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.example.core.curriculum.CurriculumCatalog
+import com.example.core.curriculum.RevisionScheduler
+import com.example.core.database.LessonProgressEntity
 import com.example.core.designsystem.GlassVisualSettings
 import com.example.core.designsystem.IdeThemeMode
 import com.example.core.designsystem.RadiusTokens
@@ -69,5 +71,21 @@ class Phase7AcceptanceTest {
         assertTrue(first.summaryFor("English").isNotBlank())
         assertTrue(first.summaryFor("Hindi").isNotBlank())
         assertTrue(first.summaryFor("Hinglish").isNotBlank())
+    }
+
+    @Test
+    fun `revision scheduler prioritizes weak topics and due spaced repetition`() {
+        val lessons = CurriculumCatalog.lessons.take(3)
+        val now = 1_700_000_000_000L
+        val dayMs = 24L * 60L * 60L * 1000L
+        val progress = listOf(
+            LessonProgressEntity(lessonId = lessons[0].id, courseId = lessons[0].track.id, completed = true, score = 45, completedAt = now - dayMs),
+            LessonProgressEntity(lessonId = lessons[1].id, courseId = lessons[1].track.id, completed = true, score = 95, completedAt = now - 3 * dayMs),
+            LessonProgressEntity(lessonId = lessons[2].id, courseId = lessons[2].track.id, completed = true, score = 100, completedAt = now)
+        )
+        val recs = RevisionScheduler.recommendRevisions(lessons, progress, nowMs = now)
+        assertEquals(2, recs.size)
+        assertEquals(lessons[0].id, recs.first().lesson.id)
+        assertTrue(recs.first().reason.contains("Weak topic"))
     }
 }

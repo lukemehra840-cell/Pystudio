@@ -90,6 +90,30 @@ fun PracticalNotebookScreen(
     var editing by remember { mutableStateOf<PracticalRecordEntity?>(null) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
 
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        PracticalPdfExporter.exportToPdf(
+                            records = practicals,
+                            studentName = "PyStudio Student",
+                            schoolName = "PyStudio Computer Science",
+                            academicSession = "2026-27",
+                            outputStream = out
+                        )
+                    }
+                }.onSuccess {
+                    withContext(Dispatchers.Main) { exportMessage = "Exported Practical File PDF!" }
+                }.onFailure { err ->
+                    withContext(Dispatchers.Main) { exportMessage = "PDF export failed: ${err.message}" }
+                }
+            }
+        }
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/html")
     ) { uri ->
@@ -146,6 +170,16 @@ fun PracticalNotebookScreen(
                     )
                 }
                 if (editing == null) {
+                    if (filtered.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { pdfExportLauncher.launch("PyStudio_Practical_File.pdf") },
+                            modifier = Modifier.padding(end = 8.dp).testTag("practical_export_pdf_btn")
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("PDF")
+                        }
+                    }
                     Button(
                         onClick = {
                             val nextNum = (practicals.maxOfOrNull { it.programNumber } ?: 0) + 1
