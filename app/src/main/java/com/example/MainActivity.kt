@@ -92,6 +92,7 @@ import com.example.feature.browser.WebBrowserScreen
 import com.example.feature.classroom.ClassroomScreen
 import com.example.feature.commandpalette.CommandPaletteDialog
 import com.example.feature.commandpalette.PaletteCommand
+import com.example.feature.documents.PdfViewerScreen
 import com.example.feature.editor.CodeEditorScreen
 import com.example.feature.home.HomeDashboardScreen
 import com.example.feature.learning.LearningAcademyScreen
@@ -523,6 +524,13 @@ fun PyStudioAppRoot(
                                     )
 
                                     SecondaryScreen.PACKAGES -> PackageManagerScreen(
+                                        onBack = { vm.closeSecondary() }
+                                    )
+
+                                    SecondaryScreen.PDF_VIEWER -> PdfViewerScreen(
+                                        title = uiState.activePdfTitle,
+                                        pdfFile = uiState.activePdfFile,
+                                        onOpenCodingWorkspace = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                         onBack = { vm.closeSecondary() }
                                     )
 

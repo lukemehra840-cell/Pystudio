@@ -160,7 +160,7 @@ data class CurriculumLesson(
 
 object CurriculumCatalog {
 
-    val lessons: List<CurriculumLesson> = listOf(
+    private val coreLessons: List<CurriculumLesson> = listOf(
         // ==================== PYTHON TRACK ====================
         CurriculumLesson(
             id = "basics_print",
@@ -1599,6 +1599,8 @@ object CurriculumCatalog {
             vivaQuestions = listOf(VivaQa("How do you reverse a list using slicing?", "nums[::-1]."))
         )
     )
+
+    val lessons: List<CurriculumLesson> = coreLessons + CurriculumCatalogBatch2.lessons
 
     fun lessonsFor(track: CurriculumTrack): List<CurriculumLesson> =
         lessons.filter { it.track == track }

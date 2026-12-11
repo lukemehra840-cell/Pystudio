@@ -69,10 +69,11 @@ import com.example.core.ui.PyStudioExpandableBottomSheet
 import com.example.core.ui.SheetDetent
 
 enum class ClassroomTab(val label: String) {
-    OVERVIEW("Classrooms"),
+    OVERVIEW("Overview"),
+    ASSIGNMENTS("Classwork"),
     LESSONS("Lessons"),
-    ASSIGNMENTS("Assignments"),
-    DOUBTS("Private Doubts")
+    GRADES("Grades"),
+    DOUBTS("Doubts")
 }
 
 @Composable
@@ -524,6 +525,56 @@ fun ClassroomScreen(
                                                     Spacer(Modifier.width(6.dp))
                                                     Text(if (mySub != null) "Update Submission" else "Submit Code")
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ClassroomTab.GRADES -> {
+                        val gradedSubs = submissions.filter { it.status == "graded" || it.status == "returned" || it.marksAwarded > 0 }
+                        if (gradedSubs.isEmpty()) {
+                            item {
+                                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        "No graded assignments yet. Once your teacher reviews your submission, your marks and feedback will appear here.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = tokens.subtleText
+                                    )
+                                }
+                            }
+                        } else {
+                            items(gradedSubs, key = { it.id }) { sub ->
+                                val asgn = assignments.firstOrNull { it.id == sub.assignmentId }
+                                val maxM = asgn?.maxMarks ?: 10L
+                                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(asgn?.title ?: "Assignment", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                            Text(
+                                                text = if (sub.status == "returned") "Returned" else "${sub.marksAwarded} / $maxM",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = if (sub.status == "returned") Color(0xFFFF9F0A) else Color(0xFF30D158)
+                                            )
+                                        }
+                                        if (sub.teacherFeedback.isNotBlank()) {
+                                            Text("Teacher Feedback: ${sub.teacherFeedback}", style = MaterialTheme.typography.bodyMedium, color = tokens.strongText)
+                                        }
+                                        if (sub.status == "returned" && asgn != null) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    submittingAssignment = asgn
+                                                    submissionCode = sub.sourceCode
+                                                },
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Text("Revise & Resubmit")
                                             }
                                         }
                                     }

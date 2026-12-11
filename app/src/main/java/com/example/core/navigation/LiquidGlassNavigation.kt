@@ -158,6 +158,7 @@ enum class SecondaryScreen {
     PROGRESS,
     NOTIFICATIONS,
     PACKAGES,
+    PDF_VIEWER,
     PERMISSIONS,
     SETTINGS
 }

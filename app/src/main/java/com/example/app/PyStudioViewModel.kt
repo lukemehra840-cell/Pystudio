@@ -79,7 +79,9 @@ data class IdeUiState(
     val tabs: List<EditorTabState> = emptyList(),
     val activeTabIndex: Int = 0,
     val browserUrl: String = "http://127.0.0.1:5500",
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val activePdfTitle: String = "Document",
+    val activePdfFile: File? = null
 )
 
 data class CloudAuthUiState(
@@ -391,6 +393,14 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             selectedDestination = destination,
             secondaryScreen = SecondaryScreen.NONE
         )
+    }
+
+    fun openPdfPreview(title: String, file: File) {
+        _uiState.value = _uiState.value.copy(
+            activePdfTitle = title,
+            activePdfFile = file
+        )
+        openSecondary(SecondaryScreen.PDF_VIEWER)
     }
 
     fun openSecondary(screen: SecondaryScreen) {
