@@ -1,0 +1,72 @@
+name: PyStudio Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - phase-7-reconstruction
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-verify:
+    name: Lint, Unit Tests & Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
+
+      - name: Generate debug keystore for CI signing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=PyStudio,C=US"
+          fi
+
+      - name: Run Android Lint (Debug)
+        run: ./gradlew lintDebug --stacktrace
+
+      - name: Run Unit Tests (Debug)
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pystudio-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Lint & Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pystudio-verification-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
