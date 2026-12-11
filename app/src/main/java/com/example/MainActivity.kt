@@ -351,6 +351,30 @@ fun PyStudioAppRoot(
                                     .statusBarsPadding()
                             ) {
                                 when (uiState.secondaryScreen) {
+                                    SecondaryScreen.PROJECTS -> ProjectsScreen(
+                                        projects = projects,
+                                        activeProject = uiState.activeProject,
+                                        fileTree = uiState.fileTree,
+                                        searchHits = uiState.searchHits,
+                                        onSelectProject = { vm.selectProject(it, openEditor = false) },
+                                        onCreateProject = vm::createProject,
+                                        onTogglePinProject = vm::togglePinProject,
+                                        onDeleteProject = vm::deleteProject,
+                                        onExportZip = { proj ->
+                                            pendingExportProject = proj
+                                            zipExportLauncher.launch("${proj.name.replace(" ", "_")}.zip")
+                                        },
+                                        onImportZip = { zipImportLauncher.launch(arrayOf("application/zip")) },
+                                        onOpenFile = { path, line -> vm.openFileInEditor(path, line, switchToEditor = true) },
+                                        onCreateFile = { vm.createNewFileInActiveProject(it) },
+                                        onCreateFolder = vm::createFolderInActiveProject,
+                                        onRenameFile = vm::renameFile,
+                                        onDuplicateFile = vm::duplicateFile,
+                                        onDeleteFile = vm::deleteFile,
+                                        onSearchProject = vm::searchInActiveProject,
+                                        onOpenDrawer = { vm.setDrawerOpen(true) }
+                                    )
+
                                     SecondaryScreen.EDITOR -> {
                                         if (useDesktopSplitEditor) {
                                             Row(modifier = Modifier.fillMaxSize()) {
@@ -755,29 +779,33 @@ fun PyStudioAppRoot(
                                                     onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
-                                                AppRole.STUDENT -> ProjectsScreen(
-                                                projects = projects,
-                                                activeProject = uiState.activeProject,
-                                                fileTree = uiState.fileTree,
-                                                searchHits = uiState.searchHits,
-                                                onSelectProject = { vm.selectProject(it, openEditor = false) },
-                                                onCreateProject = vm::createProject,
-                                                onTogglePinProject = vm::togglePinProject,
-                                                onDeleteProject = vm::deleteProject,
-                                                onExportZip = { proj ->
-                                                    pendingExportProject = proj
-                                                    zipExportLauncher.launch("${proj.name.replace(" ", "_")}.zip")
-                                                },
-                                                onImportZip = { zipImportLauncher.launch(arrayOf("application/zip")) },
-                                                onOpenFile = { path, line -> vm.openFileInEditor(path, line, switchToEditor = true) },
-                                                onCreateFile = { vm.createNewFileInActiveProject(it) },
-                                                onCreateFolder = vm::createFolderInActiveProject,
-                                                onRenameFile = vm::renameFile,
-                                                onDuplicateFile = vm::duplicateFile,
-                                                onDeleteFile = vm::deleteFile,
-                                                onSearchProject = vm::searchInActiveProject,
-                                                onOpenDrawer = { vm.setDrawerOpen(true) }
-                                            )
+                                                AppRole.STUDENT -> CodeEditorScreen(
+                                                    tabs = uiState.tabs,
+                                                    activeTabIndex = uiState.activeTabIndex,
+                                                    projectDir = activeProjectDir,
+                                                    preferences = prefs,
+                                                    isRunning = execState.isRunning,
+                                                    debugState = debugState,
+                                                    onSelectTab = vm::selectTab,
+                                                    onCloseTab = vm::closeTab,
+                                                    onCreateNewFile = { showGlobalNewFile = true },
+                                                    onValueChange = vm::updateActiveEditorValue,
+                                                    onUndo = vm::undoActiveEditor,
+                                                    onRedo = vm::redoActiveEditor,
+                                                    onSave = vm::saveActiveFile,
+                                                    onRun = { vm.runActiveScript(debugMode = false) },
+                                                    onPreviewWeb = { vm.previewWebActiveProject() },
+                                                    onDebug = { vm.runActiveScript(debugMode = true) },
+                                                    onStop = { vm.executionManager.stopExecution() },
+                                                    onToggleBreakpoint = vm::toggleBreakpoint,
+                                                    onDebugAction = vm::debugAction,
+                                                    onAddWatch = vm::addWatch,
+                                                    onRemoveWatch = vm::removeWatch,
+                                                    onUpdateFontSize = vm::setEditorFontSize,
+                                                    onToggleWordWrap = { vm.setWordWrap(!prefs.wordWrap) },
+                                                    onOpenCommandPalette = { showCommandPalette = true },
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
                                             }
 
                                             PrimaryDestination.CLASSROOM -> when (cloudAuth.appRole) {

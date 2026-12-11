@@ -150,6 +150,7 @@ enum class PrimaryDestination(
 enum class SecondaryScreen {
     NONE,
     EDITOR,
+    PROJECTS,
     TERMINAL,
     NOTEBOOK,
     BROWSER,
@@ -569,8 +570,8 @@ fun LiquidGlassSidebarDrawer(
                         )
                         AppRole.STUDENT -> listOf(
                             Triple("Today", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
-                            Triple("Studio & Projects", Icons.Rounded.Folder) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
-                            Triple("Python Code Editor", Icons.Rounded.Code) { onNavigateSecondary(SecondaryScreen.EDITOR); onDismiss() },
+                            Triple("Studio (Code Editor)", Icons.Rounded.Code) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
+                            Triple("Projects & Explorer", Icons.Rounded.Folder) { onNavigateSecondary(SecondaryScreen.PROJECTS); onDismiss() },
                             Triple("Terminal & Python REPL", Icons.Rounded.Terminal) { onNavigateSecondary(SecondaryScreen.TERMINAL); onDismiss() },
                             Triple("SQL Studio (SQLite)", Icons.Rounded.Storage) { onNavigateSecondary(SecondaryScreen.SQL_STUDIO); onDismiss() },
                             Triple("Web Browser Preview", Icons.Rounded.Language) { onNavigateSecondary(SecondaryScreen.BROWSER); onDismiss() },

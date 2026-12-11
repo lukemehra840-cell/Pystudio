@@ -217,21 +217,20 @@ fun CodingNotebookScreen(
                                 }
 
                                 Text(note.title, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                                Text(note.content, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
-
-                                if (note.codeSnippet.isNotBlank()) {
-                                    if (isFlashcard && !isRevealed) {
-                                        LiquidGlassPill(
-                                            onClick = { revealedFlashcards = revealedFlashcards + note.id },
-                                            highlighted = true,
-                                            modifier = Modifier.height(34.dp)
-                                        ) {
-                                            Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                Icon(Icons.Rounded.Visibility, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
-                                                Text("Reveal Flashcard Answer", fontSize = 11.sp, color = accent)
-                                            }
+                                if (isFlashcard && !isRevealed) {
+                                    LiquidGlassPill(
+                                        onClick = { revealedFlashcards = revealedFlashcards + note.id },
+                                        highlighted = true,
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Icon(Icons.Rounded.Visibility, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
+                                            Text("Reveal Flashcard Answer", fontSize = 11.sp, color = accent)
                                         }
-                                    } else {
+                                    }
+                                } else {
+                                    Text(note.content, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                                    if (note.codeSnippet.isNotBlank()) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -271,6 +270,10 @@ fun CodingNotebookScreen(
                                                     Text("Hide Answer", fontSize = 11.sp)
                                                 }
                                             }
+                                        }
+                                    } else if (isFlashcard) {
+                                        TextButton(onClick = { revealedFlashcards = revealedFlashcards - note.id }) {
+                                            Text("Hide Answer", fontSize = 11.sp)
                                         }
                                     }
                                 }

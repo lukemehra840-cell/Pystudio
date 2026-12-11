@@ -108,6 +108,7 @@ fun ClassroomScreen(
 
     var activeTab by remember { mutableStateOf(ClassroomTab.OVERVIEW) }
     var joinCodeInput by remember { mutableStateOf("") }
+    var showJoinByCode by remember(classrooms.size) { mutableStateOf(classrooms.isEmpty()) }
     var showCreateClassSheet by remember { mutableStateOf(false) }
     var showCreateAssignmentSheet by remember { mutableStateOf(false) }
     var submittingAssignment by remember { mutableStateOf<CloudClassroomAssignment?>(null) }
@@ -185,53 +186,7 @@ fun ClassroomScreen(
                 }
             }
 
-            // Academic Class Track Selector (works offline & online)
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Academic Track", style = MaterialTheme.typography.headlineSmall, color = tokens.strongText)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        listOf(
-                            Triple("CLASS_XI", "Class XI CS", "Python & Systems"),
-                            Triple("CLASS_XII", "Class XII CS", "Files, Stacks & SQL"),
-                            Triple("INDEPENDENT", "Independent", "Full Dev Track")
-                        ).forEach { (id, title, sub) ->
-                            val selected = academicTrack == id
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (selected) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
-                                    .border(
-                                        width = if (selected) 1.25.dp else 0.75.dp,
-                                        color = if (selected) accent else tokens.dividerColor,
-                                        shape = RoundedCornerShape(18.dp)
-                                    )
-                                    .clickable { onSelectTrack(id) }
-                                    .padding(12.dp)
-                                    .testTag("classroom_track_$id")
-                            ) {
-                                Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) accent else tokens.strongText)
-                                Spacer(Modifier.height(2.dp))
-                                Text(sub, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { onOpenAcademyTrack(academicTrack) },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("classroom_open_curriculum_btn")
-                    ) {
-                        Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Open Built-in Offline Curriculum")
-                    }
-                }
-            }
-
-            // Auth gate for live Firestore classrooms
+            // Auth gate for live Firestore classrooms (independent curriculum lives in Learn)
             if (!isSignedIn) {
                 item {
                     LiquidGlassCard(elevated = true, modifier = Modifier.fillMaxWidth()) {
@@ -304,49 +259,59 @@ fun ClassroomScreen(
 
                 when (activeTab) {
                     ClassroomTab.OVERVIEW -> {
-                        // Join Classroom by Code
+                        // Compact Join Classroom option (collapsed when already enrolled)
                         item {
-                            LiquidGlassCard(elevated = true, modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("Join with Teacher Code", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        OutlinedTextField(
-                                            value = joinCodeInput,
-                                            onValueChange = { joinCodeInput = it.uppercase() },
-                                            placeholder = { Text("e.g. CS11A26") },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.weight(1f).testTag("classroom_join_code_input")
-                                        )
-                                        Button(
-                                            onClick = {
-                                                if (joinCodeInput.isNotBlank()) {
-                                                    onJoinByCode(joinCodeInput)
-                                                    joinCodeInput = ""
-                                                }
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.height(54.dp).testTag("classroom_join_btn")
+                            if (showJoinByCode) {
+                                LiquidGlassCard(elevated = true, modifier = Modifier.fillMaxWidth()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Join")
+                                            Text("Join with Teacher Code", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                            if (classrooms.isNotEmpty()) {
+                                                TextButton(onClick = { showJoinByCode = false }) { Text("Hide") }
+                                            }
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            OutlinedTextField(
+                                                value = joinCodeInput,
+                                                onValueChange = { joinCodeInput = it.uppercase() },
+                                                placeholder = { Text("e.g. CS11A26") },
+                                                singleLine = true,
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier.weight(1f).testTag("classroom_join_code_input")
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    if (joinCodeInput.isNotBlank()) {
+                                                        onJoinByCode(joinCodeInput)
+                                                        joinCodeInput = ""
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                                shape = RoundedCornerShape(14.dp),
+                                                modifier = Modifier.height(54.dp).testTag("classroom_join_btn")
+                                            ) {
+                                                Text("Join")
+                                            }
                                         }
                                     }
-                                    if (isTeacher) {
-                                        OutlinedButton(
-                                            onClick = { showCreateClassSheet = true },
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("teacher_create_class_btn")
-                                        ) {
-                                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Create Classroom (Verified Teacher)")
-                                        }
-                                    }
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { showJoinByCode = true },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Join Another Classroom with Code")
                                 }
                             }
                         }
