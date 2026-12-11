@@ -1350,6 +1350,43 @@ object CurriculumCatalog {
             vivaQuestions = listOf(
                 VivaQa("Difference between COUNT(*) and COUNT(column)?", "COUNT(*) counts all rows including NULLs; COUNT(column) skips NULL values in that column.")
             )
+        ),
+        CurriculumLesson(
+            id = "py_what_is_programming",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 1 · Absolute Beginner",
+            number = 0,
+            title = "What is Programming & Python?",
+            difficulty = "Beginner",
+            xpReward = 15,
+            fileName = "what_is_programming.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Programming is giving clear step-by-step instructions to a computer. Python is a readable, beginner-friendly language used in schools, web apps, data science, and AI.",
+            summaryHi = "प्रोग्रामिंग कंप्यूटर को स्पष्ट चरण-दर-चरण निर्देश देने की कला है। Python एक सरल और लोकप्रिय भाषा है।",
+            summaryHinglish = "Programming ka matlab hai computer ko step-by-step instructions dena. Python ek simple aur powerful language hai.",
+            hint = "Run print(\"Hello, Programmer!\") to execute your first instruction.",
+            starterCode = "print(\"Hello, Programmer!\")",
+            solutionCode = "print(\"Hello, Programmer!\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("print(\"Hello, Programmer!\")", "Tells Python to show this exact greeting on screen.", "Python को स्क्रीन पर यह संदेश दिखाने का निर्देश देता है।", "Python ko screen par ye message dikhane ke liye kehta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Displays first greeting",
+                    expectedExactTrimmed = "Hello, Programmer!"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What is a computer program?",
+                questionHi = "कंप्यूटर प्रोग्राम क्या होता है?",
+                questionHinglish = "Computer program kya hota hai?",
+                options = listOf("A hardware cable", "A step-by-step set of instructions for a computer", "Only a math formula", "A type of battery"),
+                correctIndex = 1,
+                explanationEn = "A program is an ordered sequence of instructions executed by a computer."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Why is Python popular for beginners?", "Its syntax reads almost like plain English and avoids unnecessary punctuation.")
+            )
         )
     )
 
