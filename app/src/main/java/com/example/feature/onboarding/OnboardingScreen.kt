@@ -1,6 +1,7 @@
 package com.example.feature.onboarding
 
-import androidx.compose.foundation.horizontalScroll
+import android.speech.tts.TextToSpeech
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,470 +14,549 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.JetBrainsMonoFontFamily
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
-import com.example.core.ui.PyStudioExpandableBottomSheet
-import com.example.core.ui.SheetDetent
+import com.example.core.glass.LiquidGlassCard
+import com.example.core.runtime.PyEvaluator
+import java.io.File
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * First-launch onboarding experience: "PyStudio — Learn. Code. Create."
- * Supports Join my classroom, Learn independently, Continue offline,
- * academic track selection, and a draggable English / Hindi / Hinglish sheet.
- * Always skippable with zero forced login or paywalls.
+ * Phase 7.2 Multi-Page Interactive Onboarding (8 purposeful pages):
+ * 1. Welcome to PyStudio
+ * 2. Discover Programming
+ * 3. Live Interactive Python Demo (runs on real PyEvaluator)
+ * 4. Your Coding Studio (Python, Web, SQLite, Workspace)
+ * 5. Learn With Your Teacher
+ * 6. Choose Your Language (English, Hindi, Hinglish + TTS preview)
+ * 7. Learning Preferences (Experience & Daily Goal)
+ * 8. Sign In with Admin-Issued User ID & Password (or Continue Offline)
  */
 @Composable
 fun OnboardingScreen(
     initialLanguage: String,
     initialTrack: String,
+    isAuthLoading: Boolean = false,
+    authErrorMessage: String? = null,
+    onSignInWithUserId: ((userId: String, password: String, language: String, knowledge: String, dailyMinutes: Int) -> Unit)? = null,
     onComplete: (mode: String, language: String, track: String) -> Unit,
     onCompleteExtended: ((mode: String, language: String, track: String, role: String, priorKnowledge: String, dailyGoalMinutes: Int) -> Unit)? = null
 ) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
+    val pageCount = 8
+    val pagerState = rememberPagerState(pageCount = { pageCount })
 
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
-    var selectedTrack by remember { mutableStateOf(initialTrack) }
-    var selectedRole by remember { mutableStateOf("STUDENT") }
     var selectedKnowledge by remember { mutableStateOf("BEGINNER") }
-    var dailyGoalMinutes by remember { mutableStateOf(20) }
-    var showLanguageSheet by remember { mutableStateOf(false) }
-    var showPlacementSheet by remember { mutableStateOf(false) }
-    var placementScore by remember { mutableStateOf<Int?>(null) }
+    var dailyGoalMinutes by remember { mutableStateOf(15) }
 
-    fun finishOnboarding(mode: String) {
+    // Live interactive Python demo state (Page 3)
+    var demoCode by remember { mutableStateOf("print(\"Hello, PyStudio!\")") }
+    var demoOutput by remember { mutableStateOf<String?>(null) }
+    var demoRunning by remember { mutableStateOf(false) }
+
+    // TTS preview state (Page 6)
+    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status -> ttsReady = (status == TextToSpeech.SUCCESS) }
+        ttsEngine = engine
+        onDispose {
+            runCatching { engine.stop(); engine.shutdown() }
+            ttsEngine = null
+        }
+    }
+
+    fun speakPreview(lang: String) {
+        val sample = when (lang) {
+            "Hindi" -> "नमस्ते! पाइस्टूडियो में आपका स्वागत है। आइए स्टेप बाय स्टेप पायथन सीखते हैं।"
+            "Hinglish" -> "Namaste! PyStudio mein aapka swagat hai. Chaliye step by step Python seekhte hain."
+            else -> "Welcome to PyStudio! Let's learn Python step by step by writing real code."
+        }
+        if (ttsReady) {
+            runCatching {
+                ttsEngine?.language = if (lang == "Hindi") Locale("hi", "IN") else Locale.ENGLISH
+                ttsEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "onboarding_preview")
+            }
+        }
+    }
+
+    fun finishOffline() {
         if (onCompleteExtended != null) {
-            onCompleteExtended(mode, selectedLanguage, selectedTrack, selectedRole, selectedKnowledge, dailyGoalMinutes)
+            onCompleteExtended("OFFLINE", selectedLanguage, initialTrack, "STUDENT", selectedKnowledge, dailyGoalMinutes)
         } else {
-            onComplete(mode, selectedLanguage, selectedTrack)
+            onComplete("OFFLINE", selectedLanguage, initialTrack)
         }
     }
 
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
             .background(tokens.canvasBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             .testTag("onboarding_screen")
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 540.dp)
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top bar: Logo + Language Picker + Skip
+            // Top bar: Back + Step Indicator + Skip to Sign In
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.pystudio_user_logo),
-                        contentDescription = "PyStudio logo",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                    Text("PyStudio", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                if (pagerState.currentPage > 0) {
+                    IconButton(onClick = {
+                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                    }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Previous", tint = tokens.strongText)
+                    }
+                } else {
+                    Spacer(Modifier.size(48.dp))
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
-                        onClick = { showLanguageSheet = true },
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.testTag("onboarding_language_btn")
-                    ) {
-                        Icon(Icons.Rounded.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text(selectedLanguage)
+                // Page dots
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(pageCount) { idx ->
+                        val active = pagerState.currentPage == idx
+                        Box(
+                            modifier = Modifier
+                                .height(7.dp)
+                                .width(if (active) 22.dp else 7.dp)
+                                .clip(CircleShape)
+                                .background(if (active) accent else tokens.dividerColor)
+                        )
                     }
-                    TextButton(
-                        onClick = { finishOnboarding("OFFLINE") },
-                        modifier = Modifier.testTag("onboarding_skip_btn")
-                    ) {
-                        Text("Skip", color = tokens.subtleText)
-                    }
+                }
+
+                TextButton(
+                    onClick = {
+                        if (pagerState.currentPage < pageCount - 1) {
+                            scope.launch { pagerState.animateScrollToPage(pageCount - 1) }
+                        } else {
+                            finishOffline()
+                        }
+                    },
+                    modifier = Modifier.testTag("onboarding_skip_btn")
+                ) {
+                    Text(if (pagerState.currentPage < pageCount - 1) "Sign In" else "Offline", color = accent)
                 }
             }
 
-            // Editorial Hero Illustration
-            Box(
+            // Pager Content
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .height(200.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(24.dp))
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_onboarding_studio_1796972863777),
-                    contentDescription = "PyStudio developer workspace illustration",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            // Editorial Title
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Learn. Code. Create.",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = tokens.strongText
-                )
-                Text(
-                    text = "Offline Python Engine, Web Studio, SQLite, Class XI & XII CS, and teacher-managed classrooms — zero ads, zero paywalls.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = tokens.subtleText
-                )
-            }
-
-            // Role selection (Student, Independent, Teacher)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("I am a...", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        "STUDENT" to "Student",
-                        "INDEPENDENT" to "Self-Learner",
-                        "TEACHER" to "Teacher"
-                    ).forEach { (roleId, roleLabel) ->
-                        val active = selectedRole == roleId
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
-                                .border(
-                                    width = if (active) 1.25.dp else 0.75.dp,
-                                    color = if (active) accent else tokens.dividerColor,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable {
-                                    selectedRole = roleId
-                                    if (roleId == "INDEPENDENT") selectedTrack = "INDEPENDENT"
-                                }
-                                .padding(vertical = 10.dp)
-                                .testTag("onboarding_role_$roleId")
-                        ) {
-                            Text(
-                                text = roleLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (active) accent else tokens.strongText
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = "School administrator accounts are provisioned through authorized institutional workflows.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.subtleText
-                )
-            }
-
-            // Academic track pills (scrollable for all 6 Phase 7 tracks)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Choose your learning focus", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                Row(
+            ) { page ->
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    listOf(
-                        "CLASS_VI_X" to "Class VI–X",
-                        "CLASS_XI" to "Class XI CS",
-                        "CLASS_XII" to "Class XII CS",
-                        "IP" to "Informatics Practices",
-                        "COLLEGE" to "College Beginner",
-                        "INDEPENDENT" to "Independent"
-                    ).forEach { (id, label) ->
-                        val active = selectedTrack == id
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
-                                .border(
-                                    width = if (active) 1.25.dp else 0.75.dp,
-                                    color = if (active) accent else tokens.dividerColor,
-                                    shape = RoundedCornerShape(14.dp)
+                    when (page) {
+                        0 -> {
+                            // Page 1: Welcome
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(210.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_onboarding_studio_1796972863777),
+                                    contentDescription = "PyStudio welcome illustration",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
                                 )
-                                .clickable { selectedTrack = id }
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                .testTag("onboarding_track_$id")
-                        ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.pystudio_user_logo),
+                                    contentDescription = "PyStudio logo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(16.dp)
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            }
+                            Text("Learn. Code. Create.", style = MaterialTheme.typography.displaySmall, color = tokens.strongText)
                             Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (active) accent else tokens.strongText
+                                "Your personal Computer Science academy and mobile coding studio. Built for Class XI, Class XII, and absolute beginners.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = tokens.subtleText
                             )
+                            OutlinedButton(
+                                onClick = { scope.launch { pagerState.animateScrollToPage(pageCount - 1) } },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("I already have a User ID")
+                            }
                         }
-                    }
-                }
-            }
 
-            // Prior knowledge & daily goal + optional placement check
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Experience & Daily Goal", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                    TextButton(onClick = { showPlacementSheet = true }) {
-                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text(if (placementScore == null) "Placement Check" else "Score: $placementScore/3")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("BEGINNER" to "New to Code", "BASICS" to "Know Basics", "INTERMEDIATE" to "Intermediate").forEach { (id, label) ->
-                        val active = selectedKnowledge == id
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
-                                .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
-                                .clickable { selectedKnowledge = id }
-                                .padding(vertical = 10.dp)
-                        ) {
-                            Text(label, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                        1 -> {
+                            // Page 2: Discover Programming
+                            Text("What You Will Build", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Step-by-step guidance from your very first line of Python to school practicals.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            OnboardingFeatureRow(Icons.Rounded.Code, "Write Real Python", "Learn print(), loops, lists, functions, and problem solving.")
+                            OnboardingFeatureRow(Icons.Rounded.Assignment, "School Practicals", "Complete Class XI & XII practical records and export clean PDFs.")
+                            OnboardingFeatureRow(Icons.Rounded.Groups, "Learn With Teachers", "Receive assignments, feedback, and marks directly in Classroom.")
                         }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(10, 20, 30, 45).forEach { mins ->
-                        val active = dailyGoalMinutes == mins
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
-                                .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
-                                .clickable { dailyGoalMinutes = mins }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Text("$mins min/day", style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
-                        }
-                    }
-                }
-            }
 
-            // Three clear primary choices
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OnboardingChoiceCard(
-                    title = if (selectedRole == "TEACHER") "Open Teacher Classroom" else "Join my classroom",
-                    subtitle = if (selectedRole == "TEACHER") "Create classrooms, publish PDF assignments, and review student code."
-                    else "Connect with your teacher, access class assignments, and sync progress securely.",
-                    icon = Icons.Rounded.Groups,
-                    highlighted = true,
-                    testTag = "onboarding_join_classroom",
-                    onClick = { finishOnboarding("CLASSROOM") }
-                )
-                OnboardingChoiceCard(
-                    title = "Learn independently",
-                    subtitle = "Follow interactive Python, Web, SQL, and Class XI/XII CS paths at your own pace.",
-                    icon = Icons.Rounded.School,
-                    highlighted = false,
-                    testTag = "onboarding_learn_independent",
-                    onClick = { finishOnboarding("INDEPENDENT") }
-                )
-                OnboardingChoiceCard(
-                    title = "Continue offline",
-                    subtitle = "Jump straight into the Python IDE, Web Studio, and SQLite — no sign-in required.",
-                    icon = Icons.Rounded.WifiOff,
-                    highlighted = false,
-                    testTag = "onboarding_continue_offline",
-                    onClick = { finishOnboarding("OFFLINE") }
-                )
-            }
-        }
-
-        // Draggable native language selection bottom sheet
-        PyStudioExpandableBottomSheet(
-            visible = showLanguageSheet,
-            title = "Explanation Language",
-            subtitle = "Programming keywords stay in English; switch anytime without losing progress.",
-            initialDetent = SheetDetent.COMPACT,
-            availableDetents = listOf(SheetDetent.COMPACT, SheetDetent.MEDIUM),
-            onDismiss = { showLanguageSheet = false },
-            testTagName = "onboarding_language_sheet"
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(
-                    Triple("English", "Clear technical explanations in standard English", "Default"),
-                    Triple("Hindi", "सरल हिंदी में अवधारणाएं और उदाहरण (Python/SQL कीवर्ड अंग्रेज़ी में)", "हिन्दी"),
-                    Triple("Hinglish", "Relatable classroom-style Hinglish explanations for Indian students", "Popular")
-                ).forEach { (lang, desc, badge) ->
-                    val selected = selectedLanguage == lang
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
-                            .border(
-                                width = if (selected) 1.25.dp else 0.75.dp,
-                                color = if (selected) accent else tokens.dividerColor,
-                                shape = RoundedCornerShape(16.dp)
+                        2 -> {
+                            // Page 3: Real Interactive Python Demo
+                            Text("Try Python Right Now", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Edit the text inside quotes and tap Run — this executes on the real offline Python engine.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            OutlinedTextField(
+                                value = demoCode,
+                                onValueChange = { demoCode = it },
+                                label = { Text("hello.py") },
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth()
                             )
-                            .clickable {
-                                selectedLanguage = lang
-                                showLanguageSheet = false
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    demoRunning = true
+                                    scope.launch(Dispatchers.IO) {
+                                        val out = StringBuilder()
+                                        val err = StringBuilder()
+                                        runCatching {
+                                            val dir = File(context.cacheDir, "onboarding_demo").apply { mkdirs() }
+                                            PyEvaluator(
+                                                workingDir = dir,
+                                                onStdout = { out.append(it) },
+                                                onStderr = { err.append(it) },
+                                                onInput = { "" }
+                                            ).executeSource(demoCode, "hello.py")
+                                        }.onFailure { err.append(it.message ?: "Error") }
+                                        withContext(Dispatchers.Main) {
+                                            demoOutput = if (err.isNotBlank()) "Error: $err" else out.toString().trim().ifBlank { "(No output)" }
+                                            demoRunning = false
+                                        }
+                                    }
+                                },
+                                enabled = !demoRunning,
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (demoRunning) "Running..." else "Run Code")
                             }
-                            .padding(16.dp)
-                            .testTag("lang_option_$lang")
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(lang, style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                                Text(badge, style = MaterialTheme.typography.labelSmall, color = accent)
+                            if (demoOutput != null) {
+                                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                                    Text("Output", style = MaterialTheme.typography.labelSmall, color = accent)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(demoOutput!!, fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.bodyMedium, color = tokens.strongText)
+                                }
                             }
-                            Text(desc, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
                         }
-                        if (selected) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = accent)
+
+                        3 -> {
+                            // Page 4: Your Coding Studio
+                            Text("Your Personal Coding Studio", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Everything you need to code offline on your phone or tablet.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            OnboardingFeatureRow(Icons.Rounded.Code, "Python Studio", "Syntax highlighting, inline terminal input, and step debugger.")
+                            OnboardingFeatureRow(Icons.Rounded.Folder, "Web Studio", "HTML, CSS, JavaScript projects with local live preview.")
+                            OnboardingFeatureRow(Icons.Rounded.Storage, "SQLite Lab", "Create tables, run SQL queries, and export CSV results.")
+                        }
+
+                        4 -> {
+                            // Page 5: Learn With Your Teacher
+                            Text("Connected Classroom", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("No manual join codes needed when your school administrator enrolls you.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            OnboardingFeatureRow(Icons.Rounded.Assignment, "1. Teacher Publishes", "Assignments, PDFs, and notes arrive automatically.")
+                            OnboardingFeatureRow(Icons.Rounded.Code, "2. You Code & Submit", "Write and test Python right inside the assignment workspace.")
+                            OnboardingFeatureRow(Icons.Rounded.CheckCircle, "3. Marks & Feedback", "Review teacher remarks and improve your work.")
+                        }
+
+                        5 -> {
+                            // Page 6: Choose Your Language + Narration Preview
+                            Text("Choose Your Language", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Programming keywords stay in English; explanations adapt to your comfort.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            listOf(
+                                Triple("English", "Clear technical explanations in English.", "Default"),
+                                Triple("Hindi", "सरल हिंदी में अवधारणाएं और उदाहरण।", "हिन्दी"),
+                                Triple("Hinglish", "Classroom-style Hinglish explanations.", "Popular")
+                            ).forEach { (lang, desc, badge) ->
+                                val active = selectedLanguage == lang
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
+                                        .border(if (active) 1.5.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(16.dp))
+                                        .clickable { selectedLanguage = lang }
+                                        .padding(16.dp)
+                                        .testTag("lang_option_$lang")
+                                ) {
+                                    Icon(Icons.Rounded.Translate, contentDescription = null, tint = accent)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(lang, style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                            Text(badge, style = MaterialTheme.typography.labelSmall, color = accent)
+                                        }
+                                        Text(desc, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                                    }
+                                    if (active) Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = accent)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { speakPreview(selectedLanguage) },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Play $selectedLanguage Voice Preview")
+                            }
+                        }
+
+                        6 -> {
+                            // Page 7: Learning Preferences
+                            Text("Set Your Pace", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Help us tailor your daily study goal and starting recommendations.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                            Text("Experience Level", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    "BEGINNER" to "Complete beginner — never coded before",
+                                    "BASICS" to "Know some programming basics",
+                                    "INTERMEDIATE" to "Experienced learner"
+                                ).forEach { (id, label) ->
+                                    val active = selectedKnowledge == id
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (active) accent.copy(alpha = 0.14f) else tokens.surfaceGlass)
+                                            .border(if (active) 1.25.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(14.dp))
+                                            .clickable { selectedKnowledge = id }
+                                            .padding(14.dp)
+                                    ) {
+                                        Text(label, style = MaterialTheme.typography.bodyMedium, color = if (active) accent else tokens.strongText, modifier = Modifier.weight(1f))
+                                        if (active) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                            Text("Daily Study Goal", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(5, 10, 15, 30, 45).forEach { mins ->
+                                    val active = dailyGoalMinutes == mins
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                            .border(if (active) 1.25.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
+                                            .clickable { dailyGoalMinutes = mins }
+                                            .padding(vertical = 10.dp)
+                                    ) {
+                                        Text("${mins}m", style = MaterialTheme.typography.labelLarge, color = if (active) accent else tokens.strongText)
+                                    }
+                                }
+                            }
+                        }
+
+                        7 -> {
+                            // Page 8: Sign In with Admin-Issued User ID & Password
+                            var userId by remember { mutableStateOf("") }
+                            var password by remember { mutableStateOf("") }
+                            var passwordVisible by remember { mutableStateOf(false) }
+
+                            Text("Sign In to Your Account", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                            Text("Enter the User ID and password issued by your school administrator.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+
+                            if (!authErrorMessage.isNullOrBlank()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFFFF453A).copy(alpha = 0.12f))
+                                        .padding(12.dp)
+                                ) {
+                                    Text(authErrorMessage, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFF453A))
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = userId,
+                                onValueChange = { userId = it },
+                                label = { Text("User ID") },
+                                placeholder = { Text("e.g. STU11A01 or TEACHER_01") },
+                                leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                                singleLine = true,
+                                enabled = !isAuthLoading,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("onboarding_userid_field")
+                            )
+                            OutlinedTextField(
+                                value = password,
+                                onValueChange = { password = it },
+                                label = { Text("Password") },
+                                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                                trailingIcon = {
+                                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                        Icon(if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, contentDescription = "Toggle password")
+                                    }
+                                },
+                                singleLine = true,
+                                enabled = !isAuthLoading,
+                                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = {
+                                    if (!isAuthLoading && userId.isNotBlank() && password.isNotBlank()) {
+                                        onSignInWithUserId?.invoke(userId, password, selectedLanguage, selectedKnowledge, dailyGoalMinutes)
+                                    }
+                                }),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("onboarding_password_field")
+                            )
+                            Button(
+                                onClick = {
+                                    if (onSignInWithUserId != null) {
+                                        onSignInWithUserId(userId, password, selectedLanguage, selectedKnowledge, dailyGoalMinutes)
+                                    } else {
+                                        finishOffline()
+                                    }
+                                },
+                                enabled = !isAuthLoading && userId.isNotBlank() && password.isNotBlank(),
+                                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("onboarding_signin_btn")
+                            ) {
+                                if (isAuthLoading) {
+                                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                                } else {
+                                    Text("Sign In & Start Learning", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { finishOffline() },
+                                enabled = !isAuthLoading,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("onboarding_continue_offline")
+                            ) {
+                                Icon(Icons.Rounded.WifiOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Continue Offline (Independent Study)")
+                            }
                         }
                     }
                 }
             }
-        }
-        // Optional quick placement assessment sheet
-        PyStudioExpandableBottomSheet(
-            visible = showPlacementSheet,
-            title = "Quick Placement Check",
-            subtitle = "Answer 3 quick questions so PyStudio can tailor your starting lessons.",
-            initialDetent = SheetDetent.MEDIUM,
-            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
-            onDismiss = { showPlacementSheet = false },
-            testTagName = "onboarding_placement_sheet"
-        ) {
-            var q1 by remember { mutableStateOf(-1) }
-            var q2 by remember { mutableStateOf(-1) }
-            var q3 by remember { mutableStateOf(-1) }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlacementQuestion(
-                    prompt = "1. What does print(2 + 3 * 2) output in Python?",
-                    options = listOf("10", "8", "232"),
-                    selectedIndex = q1,
-                    onSelect = { q1 = it }
-                )
-                PlacementQuestion(
-                    prompt = "2. Which keyword defines a function in Python?",
-                    options = listOf("func", "define", "def"),
-                    selectedIndex = q2,
-                    onSelect = { q2 = it }
-                )
-                PlacementQuestion(
-                    prompt = "3. What is the index of the first item in a Python list?",
-                    options = listOf("0", "1", "-1"),
-                    selectedIndex = q3,
-                    onSelect = { q3 = it }
-                )
+
+            // Bottom Next button (pages 0..6)
+            if (pagerState.currentPage < pageCount - 1) {
                 Button(
                     onClick = {
-                        val score = (if (q1 == 1) 1 else 0) + (if (q2 == 2) 1 else 0) + (if (q3 == 0) 1 else 0)
-                        placementScore = score
-                        selectedKnowledge = when (score) {
-                            3 -> "INTERMEDIATE"
-                            2 -> "BASICS"
-                            else -> "BEGINNER"
-                        }
-                        showPlacementSheet = false
+                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     },
-                    enabled = q1 >= 0 && q2 >= 0 && q3 >= 0,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Apply Placement Recommendation")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlacementQuestion(
-    prompt: String,
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit
-) {
-    val tokens = LocalGlassTokens.current
-    val accent = LocalAccentColor.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(prompt, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEachIndexed { idx, opt ->
-                val active = selectedIndex == idx
-                Box(
-                    contentAlignment = Alignment.Center,
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
-                        .border(if (active) 1.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
-                        .clickable { onSelect(idx) }
-                        .padding(vertical = 8.dp)
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("onboarding_next_btn")
                 ) {
-                    Text(opt, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                    Text(if (pagerState.currentPage == 0) "Get Started" else "Continue", fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -484,54 +564,24 @@ private fun PlacementQuestion(
 }
 
 @Composable
-private fun OnboardingChoiceCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    highlighted: Boolean,
-    testTag: String,
-    onClick: () -> Unit
-) {
+private fun OnboardingFeatureRow(icon: ImageVector, title: String, subtitle: String) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
-    val bg = if (highlighted) accent else tokens.surfaceGlass
-    val titleColor = if (highlighted) Color.White else tokens.strongText
-    val subtitleColor = if (highlighted) Color.White.copy(alpha = 0.85f) else tokens.subtleText
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(bg)
-            .border(
-                width = if (highlighted) 0.dp else 0.75.dp,
-                color = if (highlighted) Color.Transparent else tokens.dividerColor,
-                shape = RoundedCornerShape(20.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(18.dp)
-            .testTag(testTag)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (highlighted) Color.White.copy(alpha = 0.18f) else accent.copy(alpha = 0.14f))
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (highlighted) Color.White else accent,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = titleColor)
-            Spacer(Modifier.height(2.dp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
+    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = 0.14f))
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+            }
         }
     }
 }

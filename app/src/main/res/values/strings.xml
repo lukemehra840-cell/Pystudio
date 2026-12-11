@@ -18,6 +18,6 @@
     <string name="action_close_drawer">Close navigation drawer</string>
     <string name="desc_app_logo">PyStudio emblem</string>
     <string name="desc_backdrop">Liquid glass atmospheric backdrop</string>
-    <string name="firestore_database_id" translatable="false">(default)</string>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-pystudio-e5917b15-cc59-4beb-a8ae-cc930f4c1cb8</string>
     <string name="default_web_client_id" translatable="false"></string>
 </resources>

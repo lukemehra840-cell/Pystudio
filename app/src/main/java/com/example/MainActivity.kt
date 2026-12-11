@@ -295,6 +295,12 @@ fun PyStudioAppRoot(
                 OnboardingScreen(
                     initialLanguage = prefs.explanationLanguage,
                     initialTrack = prefs.academicTrack,
+                    isAuthLoading = cloudAuth.isAuthLoading,
+                    authErrorMessage = cloudAuth.statusMessage,
+                    onSignInWithUserId = { uid, pass, lang, knowledge, goalMins ->
+                        vm.completeOnboarding("CLASSROOM", lang, prefs.academicTrack, "STUDENT", knowledge, goalMins)
+                        vm.signInWithUserId(uid, pass)
+                    },
                     onComplete = { mode, lang, track ->
                         vm.completeOnboarding(mode, lang, track)
                     },
@@ -603,7 +609,29 @@ fun PyStudioAppRoot(
                                                 )
                                             }
 
-                                            PrimaryDestination.LEARN -> LearningAcademyScreen(
+                                            PrimaryDestination.LEARN -> when (cloudAuth.appRole) {
+                                                AppRole.ADMIN -> AdminDashboardScreen(
+                                                    adminName = cloudAuth.displayName,
+                                                    statusMessage = cloudAuth.statusMessage,
+                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
+                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
+                                                    },
+                                                    onSignOut = ::triggerSignOut,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                    teacherName = cloudAuth.displayName,
+                                                    classrooms = classrooms,
+                                                    selectedClassroom = selectedClassroom,
+                                                    assignments = classroomAssignments,
+                                                    submissions = mySubmissions,
+                                                    initialSection = 1,
+                                                    onSelectClassroom = vm::selectClassroom,
+                                                    onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.STUDENT -> LearningAcademyScreen(
                                                 completedIds = completedLessons,
                                                 stats = academyStats,
                                                 workingDir = activeProjectDir ?: vm.fileManager.workspaceRoot,
@@ -625,8 +653,31 @@ fun PyStudioAppRoot(
                                                     }
                                                 }
                                             )
+                                            }
 
-                                            PrimaryDestination.WORKSPACE -> ProjectsScreen(
+                                            PrimaryDestination.WORKSPACE -> when (cloudAuth.appRole) {
+                                                AppRole.ADMIN -> AdminDashboardScreen(
+                                                    adminName = cloudAuth.displayName,
+                                                    statusMessage = cloudAuth.statusMessage,
+                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
+                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
+                                                    },
+                                                    onSignOut = ::triggerSignOut,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                    teacherName = cloudAuth.displayName,
+                                                    classrooms = classrooms,
+                                                    selectedClassroom = selectedClassroom,
+                                                    assignments = classroomAssignments,
+                                                    submissions = mySubmissions,
+                                                    initialSection = 2,
+                                                    onSelectClassroom = vm::selectClassroom,
+                                                    onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.STUDENT -> ProjectsScreen(
                                                 projects = projects,
                                                 activeProject = uiState.activeProject,
                                                 fileTree = uiState.fileTree,
@@ -649,8 +700,31 @@ fun PyStudioAppRoot(
                                                 onSearchProject = vm::searchInActiveProject,
                                                 onOpenDrawer = { vm.setDrawerOpen(true) }
                                             )
+                                            }
 
-                                            PrimaryDestination.CLASSROOM -> ClassroomScreen(
+                                            PrimaryDestination.CLASSROOM -> when (cloudAuth.appRole) {
+                                                AppRole.ADMIN -> AdminDashboardScreen(
+                                                    adminName = cloudAuth.displayName,
+                                                    statusMessage = cloudAuth.statusMessage,
+                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
+                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
+                                                    },
+                                                    onSignOut = ::triggerSignOut,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                    teacherName = cloudAuth.displayName,
+                                                    classrooms = classrooms,
+                                                    selectedClassroom = selectedClassroom,
+                                                    assignments = classroomAssignments,
+                                                    submissions = mySubmissions,
+                                                    initialSection = 3,
+                                                    onSelectClassroom = vm::selectClassroom,
+                                                    onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.STUDENT -> ClassroomScreen(
                                                 isSignedIn = cloudAuth.isSignedIn,
                                                 isTeacher = cloudAuth.isTeacher,
                                                 isAuthLoading = cloudAuth.isAuthLoading,
@@ -679,6 +753,7 @@ fun PyStudioAppRoot(
                                                 },
                                                 onOpenDrawer = { vm.setDrawerOpen(true) }
                                             )
+                                            }
 
                                             PrimaryDestination.PROFILE -> ProfileAccountScreen(
                                                 isSignedIn = cloudAuth.isSignedIn,

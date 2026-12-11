@@ -123,6 +123,7 @@ fun LearningAcademyScreen(
     var selectedWalkthroughIndex by remember { mutableIntStateOf(0) }
     var selectedMcqOption by remember { mutableStateOf<Int?>(null) }
     var showViva by remember { mutableStateOf(false) }
+    var lessonStep by remember { mutableIntStateOf(0) } // 0=Concept, 1=Walkthrough, 2=Code Lab, 3=Check & Summary
 
     // Optional real Android TextToSpeech narration engine
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
@@ -473,6 +474,7 @@ fun LearningAcademyScreen(
                                             selectedWalkthroughIndex = 0
                                             selectedMcqOption = null
                                             showViva = false
+                                            lessonStep = 0
                                             if (ttsEnabled) speakText(lesson.summaryFor(stats.explanationLanguage))
                                         }
                                 ) {
@@ -508,6 +510,7 @@ fun LearningAcademyScreen(
                                             selectedWalkthroughIndex = 0
                                             selectedMcqOption = null
                                             showViva = false
+                                            lessonStep = 0
                                             if (ttsEnabled) speakText(lesson.summaryFor(stats.explanationLanguage))
                                         }
                                         .testTag("lesson_${lesson.id}")
@@ -547,13 +550,56 @@ fun LearningAcademyScreen(
                     }
                 }
             } else {
-                // Interactive Lesson View
+                // 4-Step Interactive Fullscreen Lesson Player
                 val lesson = activeLesson!!
+                val stepLabels = listOf("Concept", "Walkthrough", "Code Lab", "Check")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        stepLabels.forEachIndexed { idx, label ->
+                            val active = idx == lessonStep
+                            val passed = idx < lessonStep
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { lessonStep = idx }
+                                    .padding(vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                active -> accent
+                                                passed -> syntax.terminalSuccess
+                                                else -> tokens.dividerColor
+                                            }
+                                        )
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (active) accent else tokens.subtleText,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
                 LazyColumn(
                     contentPadding = PaddingValues(top = 4.dp, bottom = 124.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Concept Card with TTS Speak button
+                    // Step 0: Concept Card + Visual Diagram + TTS Speak button
+                    if (lessonStep == 0) {
                     item {
                         LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -573,7 +619,7 @@ fun LearningAcademyScreen(
                                     ) {
                                         Icon(
                                             Icons.Rounded.VolumeUp,
-                                            contentDescription = "Read aloud",
+                                            contentDescription = "Read aloud (Device TTS)",
                                             tint = tokens.strongText,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -587,9 +633,13 @@ fun LearningAcademyScreen(
                             }
                         }
                     }
+                    item {
+                        VisualConceptCard(lesson = lesson)
+                    }
+                    }
 
-                    // Interactive Line-by-Line Code Walkthrough
-                    if (lesson.walkthrough.isNotEmpty()) {
+                    // Step 1: Interactive Line-by-Line Code Walkthrough
+                    if (lessonStep == 1 && lesson.walkthrough.isNotEmpty()) {
                         item {
                             LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -637,7 +687,8 @@ fun LearningAcademyScreen(
                         }
                     }
 
-                    // Practice Coding Challenge + Real Execution Verification
+                    // Step 2: Embedded Practice Coding Challenge + Real Execution Verification
+                    if (lessonStep == 2) {
                     item {
                         LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -793,8 +844,10 @@ fun LearningAcademyScreen(
                             }
                         }
                     }
+                    } // end Step 2
 
-                    // Interactive MCQ Quick Check
+                    // Step 3: Interactive MCQ Quick Check & Viva Summary
+                    if (lessonStep == 3) {
                     item {
                         LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -894,7 +947,71 @@ fun LearningAcademyScreen(
                             }
                         }
                     }
+                    } // end Step 3
+
+                    // Step Navigation Footer
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (lessonStep > 0) {
+                                OutlinedButton(
+                                    onClick = { lessonStep-- },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Previous")
+                                }
+                            }
+                            if (lessonStep < 3) {
+                                Button(
+                                    onClick = { lessonStep++ },
+                                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Next: ${stepLabels[lessonStep + 1]}")
+                                }
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisualConceptCard(lesson: CurriculumLesson) {
+    val tokens = LocalGlassTokens.current
+    val accent = LocalAccentColor.current
+    LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Visual Model", style = MaterialTheme.typography.labelLarge, color = accent)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tokens.surfaceGlass)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(accent.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(lesson.fileName, fontFamily = JetBrainsMonoFontFamily, fontSize = 11.sp, color = accent)
+                }
+                Text("→", color = tokens.subtleText)
+                Text(
+                    text = lesson.testCases.firstOrNull()?.label ?: "Verified output",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.strongText,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

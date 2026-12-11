@@ -66,6 +66,7 @@ fun TeacherDashboardScreen(
     selectedClassroom: CloudClassroom?,
     assignments: List<CloudClassroomAssignment>,
     submissions: List<CloudSubmission>,
+    initialSection: Int = 0, // 0=Overview, 1=Classes, 2=Create, 3=Submissions
     onSelectClassroom: (CloudClassroom) -> Unit,
     onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit,
     onGradeSubmission: (submissionId: String, marksAwarded: Long, feedback: String, status: String) -> Unit,
@@ -75,8 +76,14 @@ fun TeacherDashboardScreen(
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
 
-    var showCreateAssignment by remember { mutableStateOf(false) }
+    var showCreateAssignment by remember(initialSection) { mutableStateOf(initialSection == 2) }
+    var submissionFilter by remember { mutableStateOf("ALL") }
     var reviewingSubmission by remember { mutableStateOf<CloudSubmission?>(null) }
+
+    val filteredSubmissions = remember(submissions, submissionFilter) {
+        if (submissionFilter == "ALL") submissions
+        else submissions.filter { it.status.equals(submissionFilter, ignoreCase = true) }
+    }
 
     Box(modifier = modifier.fillMaxSize().testTag("teacher_dashboard_screen")) {
         LazyColumn(
@@ -94,7 +101,13 @@ fun TeacherDashboardScreen(
                         Icon(Icons.Rounded.Menu, contentDescription = "Open sidebar", tint = tokens.strongText)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Teacher Overview", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                        val headerTitle = when (initialSection) {
+                            1 -> "My Classes"
+                            2 -> "Create Content"
+                            3 -> "Review Submissions"
+                            else -> "Teacher Overview"
+                        }
+                        Text(headerTitle, style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
                         Text(
                             text = "${teacherName.ifBlank { "Faculty" }} • Computer Science",
                             style = MaterialTheme.typography.bodySmall,
@@ -177,16 +190,33 @@ fun TeacherDashboardScreen(
 
             // Submissions to Review
             item {
-                Text("Student Submissions", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Student Submissions", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("ALL" to "All", "submitted" to "Pending", "graded" to "Graded", "returned" to "Returned").forEach { (key, label) ->
+                            val active = submissionFilter == key
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                    .border(0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                    .clickable { submissionFilter = key }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(label, style = MaterialTheme.typography.labelSmall, color = if (active) accent else tokens.strongText)
+                            }
+                        }
+                    }
+                }
             }
-            if (submissions.isEmpty()) {
+            if (filteredSubmissions.isEmpty()) {
                 item {
                     LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("No student submissions received for the selected class yet.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
+                        Text("No student submissions match this filter.", style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
                     }
                 }
             } else {
-                items(submissions, key = { it.id }) { sub ->
+                items(filteredSubmissions, key = { it.id }) { sub ->
                     LiquidGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
