@@ -1159,7 +1159,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             var enrolled = 0
-            val roster = _adminUsers.value
+            val roster = adminUsers.value
             for (line in lines) {
                 val parts = line.split(",").map { it.trim() }
                 val key = parts.getOrNull(0).orEmpty()
