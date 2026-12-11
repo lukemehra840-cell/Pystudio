@@ -202,7 +202,7 @@ service cloud.firestore {
             incoming().role == existing().role &&
             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'section', 'rollNumber', 'preferredLanguage', 'totalXp', 'streakDays', 'updatedAt'])) ||
           (isTeacher() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['classLevel', 'section', 'rollNumber', 'updatedAt'])) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'section', 'rollNumber', 'assignedTeacher', 'accountStatus', 'updatedAt'])) ||
           (isAdmin() &&
             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'section', 'rollNumber', 'assignedTeacher', 'accountStatus', 'updatedAt']))
         );

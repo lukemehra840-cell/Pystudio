@@ -632,6 +632,38 @@ fun CodeEditorScreen(
                 }
             }
 
+            if (language == LanguageId.PYTHON) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    listOf(
+                        "print()" to ("print(\"\")" to 2),
+                        "input()" to ("input(\"\")" to 2),
+                        "if/else" to ("if :\n    \nelse:\n    " to 12),
+                        "for" to ("for i in range():\n    " to 7),
+                        "def" to ("def fn():\n    return " to 15),
+                        "try/except" to ("try:\n    \nexcept Exception as e:\n    print(e)" to 28)
+                    ).forEach { (label, pair) ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(tokens.surfaceGlass)
+                                .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(8.dp))
+                                .clickable {
+                                    onValueChange(SmartEditorTransform.insertText(activeTab.value, pair.first, pair.second))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(label, fontFamily = JetBrainsMonoFontFamily, fontSize = 11.sp, color = accent)
+                        }
+                    }
+                }
+            }
+
             if (preferences.showCodingToolbar) {
                 SmartCodingKeyboardToolbar(
                     language = language,

@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -88,6 +89,7 @@ fun TerminalScreen(
     onResetRepl: () -> Unit,
     onJumpToTraceback: (fileName: String, line: Int) -> Unit,
     onOpenDrawer: () -> Unit,
+    onBackToEditor: (() -> Unit)? = null,
     onAskAiHelp: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -155,15 +157,31 @@ fun TerminalScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(Icons.Rounded.Menu, contentDescription = "Open sidebar", tint = tokens.strongText)
+                    if (onBackToEditor != null) {
+                        LiquidGlassPill(
+                            onClick = onBackToEditor,
+                            modifier = Modifier.height(34.dp).padding(end = 6.dp).testTag("terminal_back_editor_btn")
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Editor", tint = accent, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(3.dp))
+                                Text("Editor", style = MaterialTheme.typography.labelMedium, color = accent)
+                            }
+                        }
+                    } else {
+                        IconButton(onClick = onOpenDrawer) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Open sidebar", tint = tokens.strongText)
+                        }
                     }
                     Column {
                         Text("Terminal & REPL", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
                         val status = when {
                             executionState.awaitingInput -> "Awaiting input()..."
                             executionState.isRunning -> "Running ${executionState.activeScriptName}"
-                            executionState.lastExitCode != null -> "Exit ${executionState.lastExitCode} • ${executionState.lastDurationMs ?: 0}ms"
+                            executionState.lastExitCode != null -> {
+                                val dur = executionState.lastDurationMs?.let { " • ${it}ms" } ?: ""
+                                if (executionState.lastExitCode == 0) "✓ Exit 0$dur" else "✗ Exit ${executionState.lastExitCode}$dur"
+                            }
                             else -> "Offline Python Engine Ready"
                         }
                         Text(status, style = MaterialTheme.typography.labelSmall, color = if (executionState.isRunning) accent else tokens.subtleText)

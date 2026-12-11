@@ -554,13 +554,57 @@ class FirestoreClassroomRepository(
     }
 
     suspend fun updateUserAccountStatus(targetUid: String, status: String): Result<Unit> {
-        auth.currentUser ?: return Result.failure(IllegalStateException("Admin sign-in required."))
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
         val path = "users/$targetUid"
         return try {
             db.collection("users").document(targetUid)
                 .update(
                     mapOf(
                         "accountStatus" to if (status == "disabled") "disabled" else "active",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateStudentByTeacher(
+        studentUid: String,
+        classLevel: String,
+        section: String,
+        rollNumber: String
+    ): Result<Unit> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        val path = "users/$studentUid"
+        return try {
+            val safeClass = if (classLevel in setOf("CLASS_XI", "CLASS_XII", "INDEPENDENT")) classLevel else "CLASS_XI"
+            db.collection("users").document(studentUid)
+                .update(
+                    mapOf(
+                        "classLevel" to safeClass,
+                        "section" to section.trim().take(24),
+                        "rollNumber" to rollNumber.trim().take(32),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun enrollStudentInClassroom(classroomId: String, studentUid: String): Result<Unit> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        val path = "classrooms/$classroomId"
+        return try {
+            db.collection("classrooms").document(classroomId)
+                .update(
+                    mapOf(
+                        "memberUids" to FieldValue.arrayUnion(studentUid),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()

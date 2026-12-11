@@ -59,6 +59,7 @@ import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.firebase.CloudClassroom
 import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudSubmission
+import com.example.core.firebase.CloudUserProfile
 import com.example.core.glass.LiquidGlassCard
 import com.example.core.ui.PyStudioExpandableBottomSheet
 import com.example.core.ui.SheetDetent
@@ -74,12 +75,16 @@ fun TeacherDashboardScreen(
     selectedClassroom: CloudClassroom?,
     assignments: List<CloudClassroomAssignment>,
     submissions: List<CloudSubmission>,
+    students: List<CloudUserProfile> = emptyList(),
     initialSection: Int = 0, // 0=Overview, 1=Classes, 2=Create, 3=Submissions
     onSelectClassroom: (CloudClassroom) -> Unit,
     onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit,
     onPublishLesson: (classroomId: String, title: String, summary: String, bodyMarkdown: String, starterCode: String, language: String) -> Unit = { _, _, _, _, _, _ -> },
     onPublishAnnouncement: (classroomId: String, memberUids: List<String>, title: String, body: String) -> Unit = { _, _, _, _ -> },
     onGradeSubmission: (submissionId: String, marksAwarded: Long, feedback: String, status: String) -> Unit,
+    onToggleStudentStatus: (studentUid: String, newStatus: String) -> Unit = { _, _ -> },
+    onUpdateStudentProfile: (studentUid: String, classLevel: String, section: String, rollNumber: String) -> Unit = { _, _, _, _ -> },
+    onEnrollStudentInClass: (classroomId: String, studentUid: String) -> Unit = { _, _ -> },
     onOpenEditor: () -> Unit = {},
     onOpenTerminal: () -> Unit = {},
     onOpenSqlStudio: () -> Unit = {},
@@ -96,6 +101,15 @@ fun TeacherDashboardScreen(
     var showAnnouncement by remember { mutableStateOf(false) }
     var submissionFilter by remember { mutableStateOf("ALL") }
     var reviewingSubmission by remember { mutableStateOf<CloudSubmission?>(null) }
+    var studentSearch by remember { mutableStateOf("") }
+    var editingStudent by remember { mutableStateOf<CloudUserProfile?>(null) }
+
+    val studentList = remember(students, studentSearch) {
+        students.filter {
+            it.role.equals("student", ignoreCase = true) &&
+                (studentSearch.isBlank() || it.displayName.contains(studentSearch, ignoreCase = true) || it.userId.contains(studentSearch, ignoreCase = true))
+        }
+    }
 
     val filteredSubmissions = remember(submissions, submissionFilter) {
         if (submissionFilter == "ALL") submissions
@@ -320,6 +334,107 @@ fun TeacherDashboardScreen(
                     }
                 }
             }
+
+            // A-to-Z Student Management (Teacher IS Admin)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Student Management (${studentList.size})", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                    OutlinedTextField(
+                        value = studentSearch,
+                        onValueChange = { studentSearch = it },
+                        placeholder = { Text("Search students by name or User ID...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            items(studentList, key = { it.uid.ifBlank { it.id } }) { stu ->
+                val isDisabled = stu.accountStatus == "disabled"
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { editingStudent = stu }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${stu.displayName} (${stu.userId.ifBlank { stu.uid.take(8) }})", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Text(
+                                "${stu.classLevel.replace('_', ' ')} ${if (stu.section.isNotBlank()) "Sec ${stu.section}" else ""} ${if (stu.rollNumber.isNotBlank()) "• Roll ${stu.rollNumber}" else ""} • ${stu.accountStatus}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDisabled) Color(0xFFFF453A) else tokens.subtleText
+                            )
+                        }
+                        Text("Manage", style = MaterialTheme.typography.labelSmall, color = accent)
+                    }
+                }
+            }
+        }
+
+        // Edit / Enroll / Disable Student Sheet
+        val targetStu = editingStudent
+        PyStudioExpandableBottomSheet(
+            visible = targetStu != null,
+            title = "Manage ${targetStu?.displayName ?: "Student"}",
+            subtitle = "Update class, section, roll number, enrollment, or account status.",
+            initialDetent = SheetDetent.MEDIUM,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { editingStudent = null },
+            testTagName = "teacher_manage_student_sheet"
+        ) {
+            if (targetStu != null) {
+                var clsLevel by remember(targetStu.uid) { mutableStateOf(targetStu.classLevel) }
+                var sec by remember(targetStu.uid) { mutableStateOf(targetStu.section) }
+                var roll by remember(targetStu.uid) { mutableStateOf(targetStu.rollNumber) }
+                val isDisabled = targetStu.accountStatus == "disabled"
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("CLASS_XI" to "Class XI CS", "CLASS_XII" to "Class XII CS").forEach { (id, label) ->
+                            val active = clsLevel == id
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) accent else tokens.surfaceGlass)
+                                    .clickable { clsLevel = id }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(label, color = if (active) Color.White else tokens.strongText, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("Section") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = roll, onValueChange = { roll = it }, label = { Text("Roll No.") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Button(
+                        onClick = {
+                            onUpdateStudentProfile(targetStu.uid, clsLevel, sec, roll)
+                            editingStudent = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Save Student Details") }
+                    if (selectedClassroom != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onEnrollStudentInClass(selectedClassroom.id, targetStu.uid)
+                                editingStudent = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Enroll in ${selectedClassroom.name}") }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onToggleStudentStatus(targetStu.uid, if (isDisabled) "active" else "disabled")
+                            editingStudent = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (isDisabled) "Reactivate Account" else "Disable Account") }
+                }
+            }
         }
 
         // Create Assignment Sheet
@@ -423,6 +538,107 @@ fun TeacherDashboardScreen(
                             Text("Save Marks")
                         }
                     }
+                }
+            }
+
+            // A-to-Z Student Management (Teacher IS Admin)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Student Management (${studentList.size})", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                    OutlinedTextField(
+                        value = studentSearch,
+                        onValueChange = { studentSearch = it },
+                        placeholder = { Text("Search students by name or User ID...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            items(studentList, key = { it.uid.ifBlank { it.id } }) { stu ->
+                val isDisabled = stu.accountStatus == "disabled"
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { editingStudent = stu }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${stu.displayName} (${stu.userId.ifBlank { stu.uid.take(8) }})", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Text(
+                                "${stu.classLevel.replace('_', ' ')} ${if (stu.section.isNotBlank()) "Sec ${stu.section}" else ""} ${if (stu.rollNumber.isNotBlank()) "• Roll ${stu.rollNumber}" else ""} • ${stu.accountStatus}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDisabled) Color(0xFFFF453A) else tokens.subtleText
+                            )
+                        }
+                        Text("Manage", style = MaterialTheme.typography.labelSmall, color = accent)
+                    }
+                }
+            }
+        }
+
+        // Edit / Enroll / Disable Student Sheet
+        val targetStu = editingStudent
+        PyStudioExpandableBottomSheet(
+            visible = targetStu != null,
+            title = "Manage ${targetStu?.displayName ?: "Student"}",
+            subtitle = "Update class, section, roll number, enrollment, or account status.",
+            initialDetent = SheetDetent.MEDIUM,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { editingStudent = null },
+            testTagName = "teacher_manage_student_sheet"
+        ) {
+            if (targetStu != null) {
+                var clsLevel by remember(targetStu.uid) { mutableStateOf(targetStu.classLevel) }
+                var sec by remember(targetStu.uid) { mutableStateOf(targetStu.section) }
+                var roll by remember(targetStu.uid) { mutableStateOf(targetStu.rollNumber) }
+                val isDisabled = targetStu.accountStatus == "disabled"
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("CLASS_XI" to "Class XI CS", "CLASS_XII" to "Class XII CS").forEach { (id, label) ->
+                            val active = clsLevel == id
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) accent else tokens.surfaceGlass)
+                                    .clickable { clsLevel = id }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(label, color = if (active) Color.White else tokens.strongText, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value = sec, onValueChange = { sec = it }, label = { Text("Section") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = roll, onValueChange = { roll = it }, label = { Text("Roll No.") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Button(
+                        onClick = {
+                            onUpdateStudentProfile(targetStu.uid, clsLevel, sec, roll)
+                            editingStudent = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Save Student Details") }
+                    if (selectedClassroom != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onEnrollStudentInClass(selectedClassroom.id, targetStu.uid)
+                                editingStudent = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Enroll in ${selectedClassroom.name}") }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onToggleStudentStatus(targetStu.uid, if (isDisabled) "active" else "disabled")
+                            editingStudent = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (isDisabled) "Reactivate Account" else "Disable Account") }
                 }
             }
         }

@@ -443,6 +443,7 @@ fun PyStudioAppRoot(
                                         onResetRepl = vm::resetRepl,
                                         onJumpToTraceback = vm::jumpToTraceback,
                                         onOpenDrawer = { vm.setDrawerOpen(true) },
+                                        onBackToEditor = { vm.closeSecondary() },
                                         onAskAiHelp = { errPrompt ->
                                             showAiSheet = true
                                             if (prefs.aiAssistantConsented) {
@@ -566,31 +567,21 @@ fun PyStudioAppRoot(
                                     SecondaryScreen.NONE -> {
                                         when (uiState.selectedDestination) {
                                             PrimaryDestination.HOME -> when (cloudAuth.appRole) {
-                                                AppRole.ADMIN -> AdminDashboardScreen(
-                                                    adminName = cloudAuth.displayName,
-                                                    statusMessage = cloudAuth.statusMessage,
-                                                    users = adminUsers,
-                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
-                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, roll, teacher ->
-                                                        vm.setAuthLoading(
-                                                            false,
-                                                            "Account request prepared for $role $name ($uid, $cls-$sec). Deploy Firebase Admin Cloud Functions to provision live accounts."
-                                                        )
-                                                    },
-                                                    onSignOut = ::triggerSignOut,
-                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
-                                                )
-                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                AppRole.ADMIN, AppRole.TEACHER -> TeacherDashboardScreen(
                                                     teacherName = cloudAuth.displayName,
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
                                                     submissions = classroomSubmissions,
+                                                    students = adminUsers,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
                                                     onPublishLesson = vm::publishLessonAsTeacher,
                                                     onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onToggleStudentStatus = vm::updateUserAccountStatus,
+                                                    onUpdateStudentProfile = vm::updateStudentByTeacher,
+                                                    onEnrollStudentInClass = vm::enrollStudentInClassroom,
                                                     onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                                     onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
                                                     onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },

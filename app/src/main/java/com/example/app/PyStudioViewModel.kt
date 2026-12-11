@@ -207,7 +207,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         user to authState.appRole
     }.flatMapLatest { (user, role) ->
         val repo = cloudRepo
-        if (user == null || role != AppRole.ADMIN || repo == null) flowOf(emptyList())
+        if (user == null || (role != AppRole.ADMIN && role != AppRole.TEACHER) || repo == null) flowOf(emptyList())
         else repo.observeAllUsersForAdmin(user.uid).catch { emit(emptyList()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -1106,6 +1106,32 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 statusMessage = res.fold(
                     onSuccess = { "Account status updated to $status." },
                     onFailure = { it.message ?: "Unable to update account status." }
+                )
+            )
+        }
+    }
+
+    fun updateStudentByTeacher(studentUid: String, classLevel: String, section: String, rollNumber: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.updateStudentByTeacher(studentUid, classLevel, section, rollNumber)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Student profile updated in Firebase." },
+                    onFailure = { it.message ?: "Unable to update student." }
+                )
+            )
+        }
+    }
+
+    fun enrollStudentInClassroom(classroomId: String, studentUid: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.enrollStudentInClassroom(classroomId, studentUid)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Student enrolled in classroom." },
+                    onFailure = { it.message ?: "Unable to enroll student." }
                 )
             )
         }
