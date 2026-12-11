@@ -105,6 +105,7 @@ import com.example.core.designsystem.JetBrainsMonoFontFamily
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassSettings
 import com.example.core.designsystem.LocalGlassTokens
+import com.example.core.firebase.AppRole
 import com.example.core.glass.LiquidGlassPill
 import com.example.core.glass.LiquidGlassSurface
 import com.example.core.glass.liquidSelectionLens
@@ -122,7 +123,25 @@ enum class PrimaryDestination(
     LEARN("Learn", Icons.Rounded.School, Icons.Outlined.School, "nav_learn"),
     WORKSPACE("Studio", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_workspace"),
     CLASSROOM("Classroom", Icons.Rounded.Groups, Icons.Outlined.Groups, "nav_classroom"),
-    PROFILE("Profile", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle, "nav_profile")
+    PROFILE("Profile", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle, "nav_profile");
+
+    fun labelFor(role: AppRole): String = when (role) {
+        AppRole.STUDENT -> label
+        AppRole.TEACHER -> when (this) {
+            HOME -> "Overview"
+            LEARN -> "Classes"
+            WORKSPACE -> "Create"
+            CLASSROOM -> "Submissions"
+            PROFILE -> "Profile"
+        }
+        AppRole.ADMIN -> when (this) {
+            HOME -> "Dashboard"
+            LEARN -> "Accounts"
+            WORKSPACE -> "Classes"
+            CLASSROOM -> "Activity"
+            PROFILE -> "Settings"
+        }
+    }
 }
 
 enum class SecondaryScreen {
@@ -152,6 +171,7 @@ fun LiquidGlassBottomNavBar(
     selectedDestination: PrimaryDestination,
     hapticEnabled: Boolean,
     onSelect: (PrimaryDestination) -> Unit,
+    appRole: AppRole = AppRole.STUDENT,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalGlassTokens.current
@@ -289,7 +309,7 @@ fun LiquidGlassBottomNavBar(
                         ) {
                             Icon(
                                 imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
-                                contentDescription = dest.label,
+                                contentDescription = dest.labelFor(appRole),
                                 tint = if (isSelected) accent else tokens.subtleText,
                                 modifier = Modifier
                                     .size(22.dp)
@@ -297,12 +317,13 @@ fun LiquidGlassBottomNavBar(
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = dest.label,
+                                text = dest.labelFor(appRole),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isSelected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

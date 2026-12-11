@@ -19,6 +19,7 @@ import com.example.core.designsystem.AccentPreset
 import com.example.core.designsystem.IdeThemeMode
 import com.example.core.firebase.AiAssistantRepository
 import com.example.core.firebase.AiUiState
+import com.example.core.firebase.AppRole
 import com.example.core.firebase.CloudClassroom
 import com.example.core.firebase.CloudClassroomAssignment
 import com.example.core.firebase.CloudClassroomLesson
@@ -27,6 +28,8 @@ import com.example.core.firebase.CloudSubmission
 import com.example.core.firebase.CloudUserProfile
 import com.example.core.firebase.FirestoreClassroomRepository
 import com.example.core.firebase.authStateFlow
+import com.example.core.firebase.signInWithUserIdAndPassword
+import com.example.core.firebase.updateCurrentUserPassword
 import com.example.core.language.LanguageId
 import com.example.core.language.SmartEditorTransform
 import com.example.core.language.UniversalLanguageEngine
@@ -80,9 +83,15 @@ data class IdeUiState(
 data class CloudAuthUiState(
     val isSignedIn: Boolean = false,
     val isAuthLoading: Boolean = false,
+    val offlineModeSelected: Boolean = false,
     val uid: String? = null,
     val email: String? = null,
+    val userId: String = "",
     val displayName: String = "Student",
+    val appRole: AppRole = AppRole.STUDENT,
+    val classLevel: String = "CLASS_XI",
+    val section: String = "",
+    val assignedTeacher: String = "",
     val isTeacher: Boolean = false,
     val statusMessage: String? = null
 )
@@ -252,7 +261,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                         _authUser.value?.isEmailVerified == true
                     _cloudAuthState.value = _cloudAuthState.value.copy(
                         displayName = profile.displayName.ifBlank { _cloudAuthState.value.displayName },
-                        isTeacher = bootstrap || profile.role == "teacher"
+                        userId = profile.userId.ifBlank { _authUser.value?.email?.substringBefore("@") ?: "" },
+                        appRole = if (bootstrap) AppRole.TEACHER else profile.resolvedRole(),
+                        classLevel = profile.classLevel,
+                        section = profile.section,
+                        assignedTeacher = profile.assignedTeacher,
+                        isTeacher = bootstrap || profile.resolvedRole() == AppRole.TEACHER
                     )
                 }
             }
@@ -903,6 +917,70 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 statusMessage = res.fold(
                     onSuccess = { "Joined ${it.classroomName}!" },
                     onFailure = { it.message ?: "Could not join classroom." }
+                )
+            )
+        }
+    }
+
+    fun signInWithUserId(userId: String, password: String) {
+        _cloudAuthState.value = _cloudAuthState.value.copy(isAuthLoading = true, statusMessage = null)
+        signInWithUserIdAndPassword(
+            userId = userId,
+            password = password,
+            scope = viewModelScope,
+            onAuthSuccess = { user ->
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    isSignedIn = true,
+                    isAuthLoading = false,
+                    offlineModeSelected = false,
+                    uid = user.uid,
+                    email = user.email,
+                    userId = userId.trim(),
+                    statusMessage = null
+                )
+            },
+            onAuthError = { msg ->
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    isAuthLoading = false,
+                    statusMessage = msg
+                )
+            }
+        )
+    }
+
+    fun continueOfflineMode() {
+        _cloudAuthState.value = _cloudAuthState.value.copy(
+            offlineModeSelected = true,
+            isAuthLoading = false,
+            statusMessage = null
+        )
+    }
+
+    fun changePassword(newPassword: String) {
+        updateCurrentUserPassword(
+            newPassword = newPassword,
+            scope = viewModelScope,
+            onSuccess = {
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    statusMessage = "Password updated successfully."
+                )
+            },
+            onError = { msg ->
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    statusMessage = msg
+                )
+            }
+        )
+    }
+
+    fun gradeSubmission(submissionId: String, marksAwarded: Long, teacherFeedback: String, status: String = "graded") {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.gradeSubmission(submissionId, marksAwarded, teacherFeedback, status)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Submission updated ($marksAwarded marks)." },
+                    onFailure = { it.message ?: "Unable to save marks." }
                 )
             )
         }

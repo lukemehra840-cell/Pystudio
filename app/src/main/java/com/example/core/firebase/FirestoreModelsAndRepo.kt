@@ -24,22 +24,39 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
+enum class AppRole {
+    ADMIN,
+    TEACHER,
+    STUDENT
+}
+
 @Keep
 @IgnoreExtraProperties
 data class CloudUserProfile(
     @DocumentId val id: String = "",
     val uid: String = "",
+    val userId: String = "",
     val displayName: String = "",
     val role: String = "student",
     val classLevel: String = "CLASS_XI",
     val section: String = "",
     val rollNumber: String = "",
+    val assignedTeacher: String = "",
+    val academicSession: String = "2026-27",
+    val accountStatus: String = "active",
+    val mustChangePassword: Boolean = false,
     val preferredLanguage: String = "English",
     val totalXp: Long = 0L,
     val streakDays: Long = 1L,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
-)
+) {
+    fun resolvedRole(): AppRole = when (role.trim().uppercase()) {
+        "ADMIN" -> AppRole.ADMIN
+        "TEACHER" -> AppRole.TEACHER
+        else -> AppRole.STUDENT
+    }
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -533,13 +550,49 @@ class FirestoreClassroomRepository(
         )
     }
 
+    fun observeClassroomSubmissions(classroomId: String, teacherUid: String): Flow<List<CloudSubmission>> = flow {
+        val path = "submissions"
+        emitAll(
+            db.collection("submissions")
+                .whereEqualTo("classroomId", classroomId)
+                .snapshots()
+                .map { snap -> snap.toObjects(CloudSubmission::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .wrapFirestoreErrors(OperationType.LIST, path, teacherUid)
+        )
+    }
+
+    suspend fun gradeSubmission(
+        submissionId: String,
+        marksAwarded: Long,
+        teacherFeedback: String,
+        status: String = "graded"
+    ): Result<Unit> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        val path = "submissions/$submissionId"
+        return try {
+            db.collection("submissions").document(submissionId)
+                .update(
+                    mapOf(
+                        "marksAwarded" to marksAwarded.coerceIn(0L, 1000L),
+                        "teacherFeedback" to teacherFeedback.trim().take(4000),
+                        "status" to if (status == "returned") "returned" else "graded",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun submitAssignment(
         classroomId: String,
         assignmentId: String,
         sourceCode: String,
         runtimeOutput: String
     ): Result<String> {
-        val user = auth.currentUser ?: return Result.failure(IllegalStateException("Sign in with Google to submit work."))
+        val user = auth.currentUser ?: return Result.failure(IllegalStateException("Please sign in with your User ID to submit work."))
         if (sourceCode.isBlank()) return Result.failure(IllegalArgumentException("Source code cannot be empty."))
         val subId = "sub_${user.uid.take(12)}_${assignmentId.take(24)}".replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
         val path = "submissions/$subId"
@@ -597,7 +650,7 @@ class FirestoreClassroomRepository(
         question: String,
         codeSnippet: String
     ): Result<String> {
-        val user = auth.currentUser ?: return Result.failure(IllegalStateException("Sign in with Google to ask your teacher."))
+        val user = auth.currentUser ?: return Result.failure(IllegalStateException("Please sign in with your User ID to ask your teacher."))
         if (question.trim().length < 3) return Result.failure(IllegalArgumentException("Please enter your question (at least 3 characters)."))
         val doubtId = "dbt_${UUID.randomUUID().toString().replace("-", "").take(14)}"
         val path = "doubts/$doubtId"

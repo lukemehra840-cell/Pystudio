@@ -63,7 +63,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.app.PyStudioViewModel
@@ -72,10 +71,10 @@ import com.example.core.database.ProjectEntity
 import com.example.core.designsystem.IdeThemeMode
 import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.designsystem.PyStudioTheme
-import com.example.core.firebase.attemptAutoSignIn
+import com.example.core.firebase.AppRole
 import com.example.core.firebase.configureAppCheck
-import com.example.core.firebase.launchGoogleSignIn
 import com.example.core.firebase.performSafeSignOut
+import com.example.core.firebase.restorePersistedSession
 import com.example.core.glass.LiquidGlassBackdrop
 import com.example.core.glass.PyStudioSplashOverlay
 import com.example.core.glass.liquidBackdropBlur
@@ -85,8 +84,10 @@ import com.example.core.navigation.LiquidGlassNavigationRail
 import com.example.core.navigation.LiquidGlassSidebarDrawer
 import com.example.core.navigation.PrimaryDestination
 import com.example.core.navigation.SecondaryScreen
+import com.example.feature.admin.AdminDashboardScreen
 import com.example.feature.ai.AiAssistantSheet
 import com.example.feature.apiclient.ApiClientScreen
+import com.example.feature.auth.LoginScreen
 import com.example.feature.browser.WebBrowserScreen
 import com.example.feature.classroom.ClassroomScreen
 import com.example.feature.commandpalette.CommandPaletteDialog
@@ -109,6 +110,7 @@ import com.example.feature.servers.ServerManagerScreen
 import com.example.feature.settings.PermissionsScreen
 import com.example.feature.settings.SettingsScreen
 import com.example.feature.sql.SqlStudioScreen
+import com.example.feature.teacher.TeacherDashboardScreen
 import com.example.feature.terminal.TerminalScreen
 import java.io.File
 
@@ -131,7 +133,6 @@ fun PyStudioAppRoot(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     val uiState by vm.uiState.collectAsStateWithLifecycle()
@@ -167,35 +168,28 @@ fun PyStudioAppRoot(
     var showCommandPalette by remember { mutableStateOf(false) }
     var showAiSheet by remember { mutableStateOf(false) }
 
-    // Silent authorized-account Google Sign-In attempt on launch
+    var showSignInScreen by remember { mutableStateOf(false) }
+
+    // Restore persisted User ID session on startup
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            scope = scope,
-            onAuthSuccess = { vm.setAuthLoading(false) },
+        restorePersistedSession(
+            onRestored = { vm.setAuthLoading(false) },
             onUnauthenticated = { vm.setAuthLoading(false) }
         )
     }
 
-    fun triggerGoogleSignIn() {
-        vm.setAuthLoading(true, "Opening Google Sign-In...")
-        launchGoogleSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            scope = scope,
-            onAuthSuccess = { vm.setAuthLoading(false, "Signed in with Google.") },
-            onAuthError = { err -> vm.setAuthLoading(false, err) },
-            onAuthCancelled = { vm.setAuthLoading(false, "Sign-In cancelled.") }
-        )
+    fun openSignIn() {
+        showSignInScreen = true
     }
 
     fun triggerSignOut() {
         performSafeSignOut(
-            credentialManager = credentialManager,
             scope = scope,
             beforeFirebaseSignOut = { vm.clearCloudStateForSignOut() },
-            onSignOutComplete = { vm.setAuthLoading(false, "Signed out cleanly.") }
+            onSignOutComplete = {
+                vm.setAuthLoading(false, "Signed out cleanly.")
+                showSignInScreen = true
+            }
         )
     }
 
@@ -285,7 +279,19 @@ fun PyStudioAppRoot(
                     } else false
                 }
         ) {
-            if (!prefs.onboardingCompleted) {
+            if (showSignInScreen && !cloudAuth.isSignedIn) {
+                LoginScreen(
+                    isAuthLoading = cloudAuth.isAuthLoading,
+                    errorMessage = cloudAuth.statusMessage,
+                    onSignIn = { uid, pass ->
+                        vm.signInWithUserId(uid, pass)
+                    },
+                    onContinueOffline = {
+                        vm.continueOfflineMode()
+                        showSignInScreen = false
+                    }
+                )
+            } else if (!prefs.onboardingCompleted && !cloudAuth.isSignedIn) {
                 OnboardingScreen(
                     initialLanguage = prefs.explanationLanguage,
                     initialTrack = prefs.academicTrack,
@@ -537,40 +543,65 @@ fun PyStudioAppRoot(
 
                                     SecondaryScreen.NONE -> {
                                         when (uiState.selectedDestination) {
-                                            PrimaryDestination.HOME -> HomeDashboardScreen(
-                                                userName = cloudAuth.displayName,
-                                                academicTrack = prefs.academicTrack,
-                                                unreadNotifications = unreadNotifCount,
-                                                projects = projects,
-                                                activeProject = uiState.activeProject,
-                                                recentFiles = recentFiles,
-                                                recentRuns = recentRuns,
-                                                academyStats = academyStats,
-                                                completedLessonsCount = completedLessons.size,
-                                                totalLessonsCount = CurriculumCatalog.lessons.size,
-                                                enrolledClassroomCount = classrooms.size,
-                                                onContinueProject = { vm.selectProject(it, openEditor = true) },
-                                                onRunProject = { vm.runProjectEntry(it) },
-                                                onOpenRecentFile = vm::openRecentFile,
-                                                onNewProjectClick = { showGlobalNewProject = true },
-                                                onOpenWorkspace = { vm.navigateTo(PrimaryDestination.WORKSPACE) },
-                                                onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
-                                                onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
-                                                onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
-                                                onOpenLearning = { vm.navigateTo(PrimaryDestination.LEARN) },
-                                                onOpenClassroom = { vm.navigateTo(PrimaryDestination.CLASSROOM) },
-                                                onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
-                                                onOpenResources = { vm.openSecondary(SecondaryScreen.RESOURCES) },
-                                                onOpenProgress = { vm.openSecondary(SecondaryScreen.PROGRESS) },
-                                                onOpenNotifications = { vm.openSecondary(SecondaryScreen.NOTIFICATIONS) },
-                                                onOpenProfile = { vm.navigateTo(PrimaryDestination.PROFILE) },
-                                                onOpenBrowser = { vm.previewWebActiveProject() },
-                                                onOpenServers = { vm.openSecondary(SecondaryScreen.SERVERS) },
-                                                onOpenApiClient = { vm.openSecondary(SecondaryScreen.API_CLIENT) },
-                                                onOpenAiAssistant = { showAiSheet = true },
-                                                onOpenCommandPalette = { showCommandPalette = true },
-                                                onOpenDrawer = { vm.setDrawerOpen(true) }
-                                            )
+                                            PrimaryDestination.HOME -> when (cloudAuth.appRole) {
+                                                AppRole.ADMIN -> AdminDashboardScreen(
+                                                    adminName = cloudAuth.displayName,
+                                                    statusMessage = cloudAuth.statusMessage,
+                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, roll, teacher ->
+                                                        vm.setAuthLoading(
+                                                            false,
+                                                            "Account request prepared for $role $name ($uid, $cls-$sec). Deploy Firebase Admin Cloud Functions to provision live accounts."
+                                                        )
+                                                    },
+                                                    onSignOut = ::triggerSignOut,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                    teacherName = cloudAuth.displayName,
+                                                    classrooms = classrooms,
+                                                    selectedClassroom = selectedClassroom,
+                                                    assignments = classroomAssignments,
+                                                    submissions = mySubmissions,
+                                                    onSelectClassroom = vm::selectClassroom,
+                                                    onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                                AppRole.STUDENT -> HomeDashboardScreen(
+                                                    userName = cloudAuth.displayName,
+                                                    academicTrack = prefs.academicTrack,
+                                                    unreadNotifications = unreadNotifCount,
+                                                    projects = projects,
+                                                    activeProject = uiState.activeProject,
+                                                    recentFiles = recentFiles,
+                                                    recentRuns = recentRuns,
+                                                    academyStats = academyStats,
+                                                    completedLessonsCount = completedLessons.size,
+                                                    totalLessonsCount = CurriculumCatalog.lessons.size,
+                                                    enrolledClassroomCount = classrooms.size,
+                                                    onContinueProject = { vm.selectProject(it, openEditor = true) },
+                                                    onRunProject = { vm.runProjectEntry(it) },
+                                                    onOpenRecentFile = vm::openRecentFile,
+                                                    onNewProjectClick = { showGlobalNewProject = true },
+                                                    onOpenWorkspace = { vm.navigateTo(PrimaryDestination.WORKSPACE) },
+                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                    onOpenLearning = { vm.navigateTo(PrimaryDestination.LEARN) },
+                                                    onOpenClassroom = { vm.navigateTo(PrimaryDestination.CLASSROOM) },
+                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                    onOpenResources = { vm.openSecondary(SecondaryScreen.RESOURCES) },
+                                                    onOpenProgress = { vm.openSecondary(SecondaryScreen.PROGRESS) },
+                                                    onOpenNotifications = { vm.openSecondary(SecondaryScreen.NOTIFICATIONS) },
+                                                    onOpenProfile = { vm.navigateTo(PrimaryDestination.PROFILE) },
+                                                    onOpenBrowser = { vm.previewWebActiveProject() },
+                                                    onOpenServers = { vm.openSecondary(SecondaryScreen.SERVERS) },
+                                                    onOpenApiClient = { vm.openSecondary(SecondaryScreen.API_CLIENT) },
+                                                    onOpenAiAssistant = { showAiSheet = true },
+                                                    onOpenCommandPalette = { showCommandPalette = true },
+                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
+                                                )
+                                            }
 
                                             PrimaryDestination.LEARN -> LearningAcademyScreen(
                                                 completedIds = completedLessons,
@@ -632,7 +663,7 @@ fun PyStudioAppRoot(
                                                 submissions = mySubmissions,
                                                 doubts = myDoubts,
                                                 statusMessage = cloudAuth.statusMessage,
-                                                onGoogleSignIn = ::triggerGoogleSignIn,
+                                                onGoogleSignIn = ::openSignIn,
                                                 onSelectTrack = vm::setAcademicTrack,
                                                 onSelectClassroom = vm::selectClassroom,
                                                 onJoinByCode = vm::joinClassroomByCode,
@@ -660,7 +691,7 @@ fun PyStudioAppRoot(
                                                 completedLessonsCount = completedLessons.size,
                                                 practicalCount = practicals.size,
                                                 statusMessage = cloudAuth.statusMessage,
-                                                onGoogleSignIn = ::triggerGoogleSignIn,
+                                                onGoogleSignIn = ::openSignIn,
                                                 onSignOut = ::triggerSignOut,
                                                 onSaveProfile = vm::saveCloudProfile,
                                                 onSyncNow = vm::syncAllProgressToCloud,
@@ -688,6 +719,7 @@ fun PyStudioAppRoot(
                             LiquidGlassBottomNavBar(
                                 selectedDestination = uiState.selectedDestination,
                                 hapticEnabled = prefs.hapticFeedback,
+                                appRole = cloudAuth.appRole,
                                 onSelect = { vm.navigateTo(it) }
                             )
                         }

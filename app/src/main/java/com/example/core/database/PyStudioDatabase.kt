@@ -329,7 +329,7 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
                 LocalNotificationEntity(
                     id = "welcome_pystudio_2",
                     title = "Welcome to PyStudio 2.0",
-                    body = "Offline Python 3.12, SQL Studio, Class XI/XII CS Academy, and Classroom Sync are ready. Sign in with Google in Profile or Classroom to sync across devices.",
+                    body = "Offline Python Engine, SQL Studio, Class XI/XII CS Academy, and Classroom Sync are ready. Sign in with your User ID in Profile or Classroom to sync across devices.",
                     category = "local_sync",
                     read = false
                 )

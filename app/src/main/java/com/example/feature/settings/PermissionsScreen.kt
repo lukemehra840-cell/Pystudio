@@ -170,7 +170,7 @@ fun PermissionsScreen(
                                 Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
                             }
                             Text(
-                                text = "Camera, Microphone, Contacts, SMS, and Location permissions are NOT declared or requested. Code runs locally offline; cloud features require explicit Google Sign-In.",
+                                text = "Camera, Microphone, Contacts, SMS, and Location permissions are NOT declared or requested. Code runs locally offline; cloud classroom features use administrator-issued User ID authentication.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.subtleText
                             )

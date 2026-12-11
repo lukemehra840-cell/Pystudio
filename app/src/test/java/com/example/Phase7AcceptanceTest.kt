@@ -10,6 +10,9 @@ import com.example.core.designsystem.IdeThemeMode
 import com.example.core.designsystem.RadiusTokens
 import com.example.core.designsystem.SpacingTokens
 import com.example.core.designsystem.glassTokensFor
+import com.example.core.firebase.AppRole
+import com.example.core.firebase.CloudUserProfile
+import com.example.core.firebase.userIdToInternalEmail
 import com.example.core.navigation.PrimaryDestination
 import com.example.feature.terminal.AnsiTextParser
 import org.junit.Assert.assertEquals
@@ -88,5 +91,16 @@ class Phase7AcceptanceTest {
         assertEquals(2, recs.size)
         assertEquals(lessons[0].id, recs.first().lesson.id)
         assertTrue(recs.first().reason.contains("Weak topic"))
+    }
+
+    @Test
+    fun `userIdToInternalEmail and AppRole resolve cleanly without exposing domain in UI`() {
+        assertEquals("stu11a01@pystudio.edu.local", userIdToInternalEmail("STU11A01"))
+        assertEquals("teacher_01@pystudio.edu.local", userIdToInternalEmail(" TEACHER_01 "))
+        assertEquals(AppRole.ADMIN, CloudUserProfile(role = "admin").resolvedRole())
+        assertEquals(AppRole.TEACHER, CloudUserProfile(role = "TEACHER").resolvedRole())
+        assertEquals(AppRole.STUDENT, CloudUserProfile(role = "student").resolvedRole())
+        assertEquals("Overview", PrimaryDestination.HOME.labelFor(AppRole.TEACHER))
+        assertEquals("Dashboard", PrimaryDestination.HOME.labelFor(AppRole.ADMIN))
     }
 }

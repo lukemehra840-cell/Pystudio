@@ -239,7 +239,7 @@ fun ClassroomScreen(
                                 Column {
                                     Text("Connect to Cloud Classroom", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                                     Text(
-                                        "Sign in with Google to join classrooms with a code, receive teacher lessons, submit code, and sync your progress.",
+                                        "Sign in with your administrator-issued User ID to view teacher lessons, submit assignments, and sync progress.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = tokens.subtleText
                                     )
@@ -253,14 +253,14 @@ fun ClassroomScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp)
-                                    .testTag("classroom_google_signin_btn")
+                                    .testTag("classroom_signin_btn")
                             ) {
                                 if (isAuthLoading) {
                                     CircularProgressIndicator(Modifier.size(20.dp), Color.White, strokeWidth = 2.dp)
                                 } else {
                                     Icon(Icons.Rounded.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Sign in with Google", fontWeight = FontWeight.SemiBold)
+                                    Text("Sign in with User ID", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                             Text(

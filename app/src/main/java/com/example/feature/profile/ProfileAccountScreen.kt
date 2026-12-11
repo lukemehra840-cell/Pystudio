@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.database.AcademyStatsEntity
 import com.example.core.designsystem.LocalAccentColor
@@ -78,6 +79,7 @@ fun ProfileAccountScreen(
     statusMessage: String?,
     onGoogleSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onChangePassword: ((String) -> Unit)? = null,
     onSaveProfile: (displayName: String, classLevel: String, section: String, rollNumber: String) -> Unit,
     onSyncNow: () -> Unit,
     onOpenProgress: () -> Unit,
@@ -179,18 +181,18 @@ fun ProfileAccountScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
-                                .testTag("profile_google_signin_btn")
+                                .testTag("profile_signin_btn")
                         ) {
                             if (isAuthLoading) {
                                 CircularProgressIndicator(Modifier.size(20.dp), Color.White, strokeWidth = 2.dp)
                             } else {
                                 Icon(Icons.Rounded.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Sign in with Google", fontWeight = FontWeight.SemiBold)
+                                Text("Sign in with User ID", fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Text(
-                            text = "Note: School-issued username/password provisioning and session revocation scripts are prepared in /firebase/functions/ for Faculty deployment; this mobile app authenticates live cloud sessions with Google Sign-In.",
+                            text = "Use the User ID and password issued by your school administrator.",
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.subtleText
                         )
@@ -308,10 +310,17 @@ fun ProfileAccountScreen(
 private fun ProfileStatTile(label: String, value: String, modifier: Modifier = Modifier) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
-    LiquidGlassCard(contentPadding = PaddingValues(12.dp), modifier = modifier) {
+    LiquidGlassCard(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp), modifier = modifier) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, maxLines = 1, softWrap = false)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.subtleText,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

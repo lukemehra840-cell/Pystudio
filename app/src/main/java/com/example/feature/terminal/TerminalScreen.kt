@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,9 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -104,9 +109,13 @@ fun TerminalScreen(
     }
 
     val listState = rememberLazyListState()
-    LaunchedEffect(filteredEntries.size) {
+    val inlineInputFocus = remember { FocusRequester() }
+    LaunchedEffect(filteredEntries.size, executionState.awaitingInput) {
         if (filteredEntries.isNotEmpty()) {
             listState.animateScrollToItem(filteredEntries.lastIndex)
+        }
+        if (executionState.awaitingInput && activeSessionTab == 0) {
+            runCatching { inlineInputFocus.requestFocus() }
         }
     }
 
@@ -118,6 +127,7 @@ fun TerminalScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 10.dp)
     ) {
@@ -274,6 +284,51 @@ fun TerminalScreen(
                                 onJumpToTraceback = onJumpToTraceback
                             )
                         }
+                        if (activeSessionTab == 0 && executionState.awaitingInput) {
+                            item(key = "inline_stdin_prompt") {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp, bottom = 8.dp)
+                                ) {
+                                    Text(
+                                        text = executionState.inputPrompt.ifBlank { "> " },
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontSize = terminalFontSizeSp.sp,
+                                        color = syntax.terminalPrompt
+                                    )
+                                    BasicTextField(
+                                        value = stdinDraft,
+                                        onValueChange = { next ->
+                                            if ('\n' in next) {
+                                                val submitted = next.substringBefore('\n')
+                                                onSubmitStdin(submitted)
+                                                stdinDraft = ""
+                                            } else {
+                                                stdinDraft = next
+                                            }
+                                        },
+                                        singleLine = true,
+                                        textStyle = TextStyle(
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontSize = terminalFontSizeSp.sp,
+                                            color = syntax.terminalSuccess
+                                        ),
+                                        cursorBrush = SolidColor(accent),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(onDone = {
+                                            onSubmitStdin(stdinDraft)
+                                            stdinDraft = ""
+                                        }),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .focusRequester(inlineInputFocus)
+                                            .testTag("stdin_input_field")
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -281,60 +336,8 @@ fun TerminalScreen(
 
         Spacer(Modifier.height(6.dp))
 
-        // Interactive Input Bar (for script input() or REPL >>>)
-        if (activeSessionTab == 0) {
-            AnimatedVisibility(visible = executionState.awaitingInput) {
-                LiquidGlassSurface(
-                    cornerRadius = 14.dp,
-                    elevated = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = stdinDraft,
-                            onValueChange = { stdinDraft = it },
-                            placeholder = {
-                                Text(
-                                    executionState.inputPrompt.ifBlank { "Enter stdin input..." },
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            singleLine = true,
-                            textStyle = TextStyle(fontFamily = JetBrainsMonoFontFamily, fontSize = 13.sp, color = tokens.strongText),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(onSend = {
-                                onSubmitStdin(stdinDraft)
-                                stdinDraft = ""
-                            }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("stdin_input_field")
-                        )
-                        LiquidGlassPill(
-                            onClick = {
-                                onSubmitStdin(stdinDraft)
-                                stdinDraft = ""
-                            },
-                            highlighted = true,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .testTag("stdin_send_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send input", tint = accent, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-            }
-        } else {
+        // REPL Prompt Input (Run Console uses inline terminal input above)
+        if (activeSessionTab != 0) {
             // REPL Prompt Input
             LiquidGlassSurface(
                 cornerRadius = 14.dp,
