@@ -1,0 +1,451 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Teacher role: strictly resolved from trusted /teachers registry or verified bootstrap teacher email
+    function isTeacher() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid)) ||
+        (request.auth.token.email == 'yogwsh231@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isClassroomMember(classroomId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/classrooms/$(classroomId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/classrooms/$(classroomId)).data.memberUids;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role in ['student', 'teacher'] &&
+        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.preferredLanguage in ['English', 'Hindi', 'Hinglish'] &&
+        (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
+        (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 32)) &&
+        (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000)) &&
+        (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLessonProgress(data) {
+      return data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 100 &&
+        data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 60 &&
+        data.completed is bool &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+        (!('savedCode' in data) || (data.savedCode is string && data.savedCode.size() <= 32000)) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPractical(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        data.aim is string && data.aim.size() >= 1 && data.aim.size() <= 1000 &&
+        (!('algorithm' in data) || (data.algorithm is string && data.algorithm.size() <= 8000)) &&
+        data.sourceCode is string && data.sourceCode.size() <= 40000 &&
+        (!('output' in data) || (data.output is string && data.output.size() <= 16000)) &&
+        (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 2000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+        data.category in ['announcement', 'assignment', 'marks', 'doubt_reply', 'local_sync'] &&
+        data.read is bool &&
+        (!('classroomId' in data) || (data.classroomId is string && data.classroomId.size() <= 128)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassroom(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
+        (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 20)) &&
+        data.joinCode is string && data.joinCode.size() >= 4 && data.joinCode.size() <= 16 &&
+        data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 128 &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        data.memberUids is list && data.memberUids.size() <= 120 &&
+        (data.memberUids.size() == 0 || data.memberUids[0] is string) &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassroomInvite(data) {
+      return data.classroomId is string && isValidId(data.classroomId) &&
+        data.classroomName is string && data.classroomName.size() >= 2 && data.classroomName.size() <= 100 &&
+        data.classLevel in ['CLASS_XI', 'CLASS_XII', 'INDEPENDENT'] &&
+        (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80 &&
+        data.active is bool &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassroomLesson(data) {
+      return data.classroomId is string && isValidId(data.classroomId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400 &&
+        data.bodyMarkdown is string && data.bodyMarkdown.size() >= 1 && data.bodyMarkdown.size() <= 30000 &&
+        (!('starterCode' in data) || (data.starterCode is string && data.starterCode.size() <= 24000)) &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 30 &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 1000 &&
+        data.published is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassroomAssignment(data) {
+      return data.classroomId is string && isValidId(data.classroomId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 10000 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 30 &&
+        (!('starterCode' in data) || (data.starterCode is string && data.starterCode.size() <= 24000)) &&
+        (!('expectedOutput' in data) || (data.expectedOutput is string && data.expectedOutput.size() <= 8000)) &&
+        data.maxMarks is int && data.maxMarks >= 1 && data.maxMarks <= 1000 &&
+        data.dueLabel is string && data.dueLabel.size() >= 1 && data.dueLabel.size() <= 60 &&
+        data.published is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubmission(data) {
+      return data.classroomId is string && isValidId(data.classroomId) &&
+        data.assignmentId is string && isValidId(data.assignmentId) &&
+        data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+        data.sourceCode is string && data.sourceCode.size() >= 1 && data.sourceCode.size() <= 40000 &&
+        (!('runtimeOutput' in data) || (data.runtimeOutput is string && data.runtimeOutput.size() <= 16000)) &&
+        data.status in ['submitted', 'graded'] &&
+        data.marksAwarded is int && data.marksAwarded >= 0 && data.marksAwarded <= 1000 &&
+        data.teacherFeedback is string && data.teacherFeedback.size() <= 4000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoubt(data) {
+      return data.classroomId is string && isValidId(data.classroomId) &&
+        data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+        data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 140 &&
+        data.question is string && data.question.size() >= 3 && data.question.size() <= 4000 &&
+        (!('codeSnippet' in data) || (data.codeSnippet is string && data.codeSnippet.size() <= 16000)) &&
+        data.teacherReply is string && data.teacherReply.size() <= 6000 &&
+        data.status in ['open', 'answered'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- 1. User Profiles & Owner-Scoped Subcollections ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isTeacher());
+      allow list: if isTeacher();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll(['uid', 'displayName', 'role', 'classLevel', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'role', 'classLevel', 'section', 'rollNumber', 'preferredLanguage', 'totalXp', 'streakDays', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        (incoming().role == 'student' || isTeacher());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'section', 'rollNumber', 'preferredLanguage', 'totalXp', 'streakDays', 'updatedAt'])) ||
+          (isTeacher() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['classLevel', 'section', 'rollNumber', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Synced Lesson Progress
+      match /lesson_progress/{lessonId} {
+        allow get: if isValidId(lessonId) && (isOwner(userId) || isTeacher());
+        allow list: if isOwner(userId) || isTeacher();
+
+        allow create: if isSignedIn() &&
+          isValidId(lessonId) &&
+          isOwner(userId) &&
+          incoming().lessonId == lessonId &&
+          incoming().keys().hasAll(['lessonId', 'courseId', 'completed', 'score', 'xpEarned', 'updatedAt']) &&
+          incoming().keys().hasOnly(['lessonId', 'courseId', 'completed', 'score', 'xpEarned', 'savedCode', 'updatedAt']) &&
+          isValidLessonProgress(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidId(lessonId) &&
+          isOwner(userId) &&
+          isValidLessonProgress(incoming()) &&
+          incoming().lessonId == existing().lessonId &&
+          incoming().courseId == existing().courseId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'score', 'xpEarned', 'savedCode', 'updatedAt']);
+
+        allow delete: if isValidId(lessonId) && isOwner(userId);
+      }
+
+      // Synced Digital Practical Notebook
+      match /practicals/{practicalId} {
+        allow get: if isValidId(practicalId) && (isOwner(userId) || isTeacher());
+        allow list: if isOwner(userId) || isTeacher();
+
+        allow create: if isSignedIn() &&
+          isValidId(practicalId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['title', 'classLevel', 'aim', 'sourceCode', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'classLevel', 'aim', 'algorithm', 'sourceCode', 'output', 'remarks', 'createdAt', 'updatedAt']) &&
+          isValidPractical(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidId(practicalId) &&
+          isOwner(userId) &&
+          isValidPractical(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'classLevel', 'aim', 'algorithm', 'sourceCode', 'output', 'remarks', 'updatedAt']);
+
+        allow delete: if isValidId(practicalId) && isOwner(userId);
+      }
+
+      // Authoritative Notification Inbox
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && (isOwner(userId) || isTeacher());
+        allow list: if isOwner(userId) || isTeacher();
+
+        allow create: if isSignedIn() &&
+          isValidId(notificationId) &&
+          incoming().keys().hasAll(['title', 'body', 'category', 'read', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'body', 'category', 'read', 'classroomId', 'createdAt', 'updatedAt']) &&
+          isValidNotification(incoming()) &&
+          (isTeacher() || (isOwner(userId) && incoming().category == 'local_sync'));
+
+        allow update: if isSignedIn() &&
+          isValidId(notificationId) &&
+          isValidNotification(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])) ||
+            isTeacher()
+          );
+
+        allow delete: if isValidId(notificationId) && (isOwner(userId) || isTeacher());
+      }
+    }
+
+    // --- 2. Teacher Registry (Backend-only writes) ---
+    match /teachers/{teacherUid} {
+      allow get: if isValidId(teacherUid) && (isOwner(teacherUid) || isTeacher());
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // --- 3. Join-Code Invites (Exact lookup only, zero listing) ---
+    match /classroom_invites/{joinCode} {
+      allow get: if isSignedIn() && isValidId(joinCode);
+      allow list: if false;
+      allow create, update: if isTeacher() &&
+        isValidId(joinCode) &&
+        incoming().keys().hasAll(['classroomId', 'classroomName', 'classLevel', 'teacherName', 'active', 'updatedAt']) &&
+        incoming().keys().hasOnly(['classroomId', 'classroomName', 'classLevel', 'section', 'teacherName', 'active', 'updatedAt']) &&
+        isValidClassroomInvite(incoming());
+      allow delete: if isTeacher() && isValidId(joinCode);
+    }
+
+    // --- 4. Classrooms & Nested Classroom Content ---
+    match /classrooms/{classroomId} {
+      allow get: if isValidId(classroomId) && isSignedIn() &&
+        (request.auth.uid in existing().memberUids || isTeacher());
+      allow list: if isSignedIn() &&
+        (request.auth.uid in resource.data.memberUids || isTeacher());
+
+      allow create: if isTeacher() &&
+        isValidId(classroomId) &&
+        incoming().teacherId == request.auth.uid &&
+        incoming().keys().hasAll(['name', 'classLevel', 'joinCode', 'teacherId', 'teacherName', 'memberUids', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'classLevel', 'section', 'academicYear', 'joinCode', 'teacherId', 'teacherName', 'description', 'memberUids', 'active', 'createdAt', 'updatedAt']) &&
+        isValidClassroom(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(classroomId) &&
+        isValidClassroom(incoming()) &&
+        incoming().teacherId == existing().teacherId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isTeacher() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'classLevel', 'section', 'academicYear', 'joinCode', 'teacherName', 'description', 'memberUids', 'active', 'updatedAt'])) ||
+          // Action: Student self-join with verified active classroom
+          (existing().active == true &&
+            !(request.auth.uid in existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+        );
+
+      allow delete: if isTeacher() && isValidId(classroomId);
+
+      // Classroom Lessons
+      match /lessons/{lessonId} {
+        allow get: if isValidId(lessonId) && (isTeacher() || isClassroomMember(classroomId));
+        allow list: if isTeacher() || isClassroomMember(classroomId);
+
+        allow create: if isTeacher() &&
+          isValidId(lessonId) &&
+          incoming().classroomId == classroomId &&
+          incoming().keys().hasAll(['classroomId', 'title', 'summary', 'bodyMarkdown', 'language', 'orderIndex', 'published', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['classroomId', 'title', 'summary', 'bodyMarkdown', 'starterCode', 'language', 'orderIndex', 'published', 'createdAt', 'updatedAt']) &&
+          isValidClassroomLesson(incoming());
+
+        allow update: if isTeacher() &&
+          isValidId(lessonId) &&
+          isValidClassroomLesson(incoming()) &&
+          incoming().classroomId == existing().classroomId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'bodyMarkdown', 'starterCode', 'language', 'orderIndex', 'published', 'updatedAt']);
+
+        allow delete: if isTeacher() && isValidId(lessonId);
+      }
+
+      // Classroom Assignments
+      match /assignments/{assignmentId} {
+        allow get: if isValidId(assignmentId) && (isTeacher() || isClassroomMember(classroomId));
+        allow list: if isTeacher() || isClassroomMember(classroomId);
+
+        allow create: if isTeacher() &&
+          isValidId(assignmentId) &&
+          incoming().classroomId == classroomId &&
+          incoming().keys().hasAll(['classroomId', 'title', 'instructions', 'language', 'maxMarks', 'dueLabel', 'published', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['classroomId', 'title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'published', 'createdAt', 'updatedAt']) &&
+          isValidClassroomAssignment(incoming());
+
+        allow update: if isTeacher() &&
+          isValidId(assignmentId) &&
+          isValidClassroomAssignment(incoming()) &&
+          incoming().classroomId == existing().classroomId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'published', 'updatedAt']);
+
+        allow delete: if isTeacher() && isValidId(assignmentId);
+      }
+    }
+
+    // --- 5. Assignment Submissions (Marks & Feedback Teacher-Only) ---
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isSignedIn() &&
+        (existing().studentUid == request.auth.uid || isTeacher());
+      allow list: if isSignedIn() &&
+        (resource.data.studentUid == request.auth.uid || isTeacher());
+
+      allow create: if isSignedIn() &&
+        isValidId(submissionId) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        incoming().marksAwarded == 0 &&
+        incoming().teacherFeedback == '' &&
+        incoming().keys().hasAll(['classroomId', 'assignmentId', 'studentUid', 'studentName', 'sourceCode', 'status', 'marksAwarded', 'teacherFeedback', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['classroomId', 'assignmentId', 'studentUid', 'studentName', 'sourceCode', 'runtimeOutput', 'status', 'marksAwarded', 'teacherFeedback', 'createdAt', 'updatedAt']) &&
+        isValidSubmission(incoming()) &&
+        isClassroomMember(incoming().classroomId);
+
+      allow update: if isSignedIn() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().classroomId == existing().classroomId &&
+        incoming().assignmentId == existing().assignmentId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Student revises submission before grading (terminal lock once graded)
+          (existing().studentUid == request.auth.uid &&
+            existing().status == 'submitted' &&
+            incoming().status == 'submitted' &&
+            incoming().marksAwarded == existing().marksAwarded &&
+            incoming().teacherFeedback == existing().teacherFeedback &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['sourceCode', 'runtimeOutput', 'updatedAt'])) ||
+          // Action: Teacher grades submission
+          (isTeacher() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['marksAwarded', 'teacherFeedback', 'status', 'updatedAt']))
+        );
+
+      allow delete: if isTeacher() && isValidId(submissionId);
+    }
+
+    // --- 6. Private Student-Teacher Doubts ---
+    match /doubts/{doubtId} {
+      allow get: if isValidId(doubtId) && isSignedIn() &&
+        (existing().studentUid == request.auth.uid || isTeacher());
+      allow list: if isSignedIn() &&
+        (resource.data.studentUid == request.auth.uid || isTeacher());
+
+      allow create: if isSignedIn() &&
+        isValidId(doubtId) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().teacherReply == '' &&
+        incoming().keys().hasAll(['classroomId', 'studentUid', 'studentName', 'lessonTitle', 'question', 'teacherReply', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['classroomId', 'studentUid', 'studentName', 'lessonTitle', 'question', 'codeSnippet', 'teacherReply', 'status', 'createdAt', 'updatedAt']) &&
+        isValidDoubt(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(doubtId) &&
+        isValidDoubt(incoming()) &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().classroomId == existing().classroomId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (existing().studentUid == request.auth.uid &&
+            existing().status == 'open' &&
+            incoming().status == 'open' &&
+            incoming().teacherReply == existing().teacherReply &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['question', 'codeSnippet', 'updatedAt'])) ||
+          (isTeacher() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['teacherReply', 'status', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(doubtId) &&
+        (existing().studentUid == request.auth.uid || isTeacher());
+    }
+  }
+}

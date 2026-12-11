@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated PyStudio learner or teacher profile with academic metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "role": { "type": "string", "enum": ["student", "teacher"], "description": "Server/rule-controlled role" },
+        "classLevel": { "type": "string", "enum": ["CLASS_XI", "CLASS_XII", "INDEPENDENT"], "description": "Academic track" },
+        "section": { "type": "string", "description": "Optional classroom section" },
+        "rollNumber": { "type": "string", "description": "Optional roll number" },
+        "preferredLanguage": { "type": "string", "enum": ["English", "Hindi", "Hinglish"], "description": "Curriculum explanation language" },
+        "totalXp": { "type": "integer", "description": "Total synced Academy XP" },
+        "streakDays": { "type": "integer", "description": "Active study streak in days" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["uid", "displayName", "role", "classLevel", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "SyncedLessonProgress": {
+      "title": "SyncedLessonProgress",
+      "description": "Per-user synced lesson completion state.",
+      "type": "object",
+      "properties": {
+        "lessonId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "score": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "savedCode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["lessonId", "courseId", "completed", "score", "xpEarned", "updatedAt"]
+    },
+    "SyncedPractical": {
+      "title": "SyncedPractical",
+      "description": "Student digital practical notebook record synced to cloud.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "classLevel": { "type": "string", "enum": ["CLASS_XI", "CLASS_XII", "INDEPENDENT"] },
+        "aim": { "type": "string" },
+        "algorithm": { "type": "string" },
+        "sourceCode": { "type": "string" },
+        "output": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "classLevel", "aim", "sourceCode", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Authoritative in-app notification inbox record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["announcement", "assignment", "marks", "doubt_reply", "local_sync"] },
+        "read": { "type": "boolean" },
+        "classroomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "read", "createdAt", "updatedAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Teacher-managed academic classroom with bounded member UIDs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "classLevel": { "type": "string", "enum": ["CLASS_XI", "CLASS_XII", "INDEPENDENT"] },
+        "section": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "joinCode": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "description": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "classLevel", "joinCode", "teacherId", "teacherName", "memberUids", "active", "createdAt", "updatedAt"]
+    },
+    "ClassroomInvite": {
+      "title": "ClassroomInvite",
+      "description": "Exact join-code lookup document allowing students to resolve a classroom ID without listing all classrooms.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "classroomName": { "type": "string" },
+        "classLevel": { "type": "string", "enum": ["CLASS_XI", "CLASS_XII", "INDEPENDENT"] },
+        "section": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "classroomName", "classLevel", "teacherName", "active", "updatedAt"]
+    },
+    "ClassroomLesson": {
+      "title": "ClassroomLesson",
+      "description": "Teacher-published lesson inside a classroom.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "bodyMarkdown": { "type": "string" },
+        "starterCode": { "type": "string" },
+        "language": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "title", "summary", "bodyMarkdown", "language", "orderIndex", "published", "createdAt", "updatedAt"]
+    },
+    "ClassroomAssignment": {
+      "title": "ClassroomAssignment",
+      "description": "Teacher-published coding assignment or practical task.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "title": { "type": "string" },
+        "instructions": { "type": "string" },
+        "language": { "type": "string" },
+        "starterCode": { "type": "string" },
+        "expectedOutput": { "type": "string" },
+        "maxMarks": { "type": "integer" },
+        "dueLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "title", "instructions", "language", "maxMarks", "dueLabel", "published", "createdAt", "updatedAt"]
+    },
+    "AssignmentSubmission": {
+      "title": "AssignmentSubmission",
+      "description": "Student assignment submission with server/teacher-owned marks and feedback.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "assignmentId": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "sourceCode": { "type": "string" },
+        "runtimeOutput": { "type": "string" },
+        "status": { "type": "string", "enum": ["submitted", "graded"] },
+        "marksAwarded": { "type": "integer" },
+        "teacherFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "assignmentId", "studentUid", "studentName", "sourceCode", "status", "marksAwarded", "teacherFeedback", "createdAt", "updatedAt"]
+    },
+    "StudentDoubt": {
+      "title": "StudentDoubt",
+      "description": "Private student-to-teacher coding doubt and reply.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "lessonTitle": { "type": "string" },
+        "question": { "type": "string" },
+        "codeSnippet": { "type": "string" },
+        "teacherReply": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "answered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "studentUid", "studentName", "lessonTitle", "question", "teacherReply", "status", "createdAt", "updatedAt"]
+    },
+    "TeacherRegistry": {
+      "title": "TeacherRegistry",
+      "description": "Backend-managed teacher allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["email", "displayName", "active"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-scoped learner profile and academic preferences"
+    },
+    "/users/{userId}/lesson_progress/{lessonId}": {
+      "schema": { "$ref": "#/entities/SyncedLessonProgress" },
+      "description": "Owner-scoped synced lesson completion history"
+    },
+    "/users/{userId}/practicals/{practicalId}": {
+      "schema": { "$ref": "#/entities/SyncedPractical" },
+      "description": "Owner-scoped practical notebook entries"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Authoritative student notification inbox"
+    },
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Teacher-managed classrooms"
+    },
+    "/classroom_invites/{joinCode}": {
+      "schema": { "$ref": "#/entities/ClassroomInvite" },
+      "description": "Exact join-code lookup index for classroom enrollment"
+    },
+    "/classrooms/{classroomId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/ClassroomLesson" },
+      "description": "Teacher-published lessons for a classroom"
+    },
+    "/classrooms/{classroomId}/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassroomAssignment" },
+      "description": "Teacher-published coding assignments for a classroom"
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/AssignmentSubmission" },
+      "description": "Student coding submissions with teacher-controlled marks"
+    },
+    "/doubts/{doubtId}": {
+      "schema": { "$ref": "#/entities/StudentDoubt" },
+      "description": "Private student-teacher coding doubts"
+    },
+    "/teachers/{teacherUid}": {
+      "schema": { "$ref": "#/entities/TeacherRegistry" },
+      "description": "Server-managed teacher role registry"
+    }
+  }
+}

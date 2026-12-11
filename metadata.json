@@ -1,0 +1,6 @@
+{
+  "name": "PyStudio",
+  "description": "Next-generation native Android Python IDE with an offline Python 3 runtime, interactive REPL, debugger, smart coding keyboard, and Liquid Glass UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,3038 @@
+PyStudio 2.0 — Phase 6 Ultimate
+
+Intelligent Development Studio, Interactive Coding Academy, Teacher Administration, Firebase Cloud & Native Liquid Glass Experience
+
+Act as a principal Android engineer, senior compiler and runtime engineer, Firebase architect, database engineer, cybersecurity engineer, programming language tooling engineer, educational technology architect, curriculum designer and world-class Apple-inspired product designer.
+
+Continue developing the existing PyStudio native Android application.
+
+Transform PyStudio into a comprehensive, advertisement-free mobile development environment and intelligent Computer Science learning platform that aims to exceed the functionality, usability and educational capabilities of Pydroid 3, Acode and conventional mobile programming applications.
+
+Combine the strongest concepts of:
+
+- VS Code
+- PyCharm
+- Pydroid 3
+- Acode
+- Android Studio
+- Duolingo
+- Apple Music
+- Safari
+- Apple Files
+- Google Classroom
+- Professional learning management systems
+
+Use original branding, original educational content and a cohesive native design system.
+
+Do not simply imitate screenshots.
+
+Build a real, functional, maintainable product.
+
+---
+
+1. Existing project preservation
+
+Audit the entire existing Phase 1–5 codebase before making changes.
+
+Identify:
+
+- Existing Kotlin modules.
+- Working Python runtime.
+- Editor implementation.
+- Language providers.
+- HTML, CSS and JavaScript support.
+- Terminal implementation.
+- Package manager.
+- Localhost server.
+- Browser implementation.
+- Learning Academy.
+- Navigation system.
+- Existing settings.
+- Existing databases.
+- Incomplete implementations.
+- Simulated functionality.
+- Build errors.
+- Security weaknesses.
+- Performance bottlenecks.
+
+Preserve all genuinely working features.
+
+Do not replace working functionality with decorative prototypes.
+
+Do not restart the project from scratch.
+
+Create a migration plan for existing projects, preferences, learning progress and local files.
+
+---
+
+2. Mandatory native Android architecture
+
+Use:
+
+- Kotlin
+- Jetpack Compose
+- Android Studio
+- Gradle Kotlin DSL
+- Material 3 foundation with custom components
+- Kotlin Coroutines
+- StateFlow
+- Hilt
+- Room
+- DataStore
+- WorkManager
+- Android NDK and JNI where required
+- Embedded CPython
+- Sora Editor or equivalent native editor
+- Android WebView for website rendering only
+- AGSL RuntimeShader
+- RenderEffect
+- Compose Canvas
+- Compose graphicsLayer
+- Android Storage Access Framework
+- Firebase Android SDK
+- Firebase Admin SDK on trusted backend infrastructure
+- TypeScript for Firebase Cloud Functions
+- Android Keystore-backed credential protection
+
+Strictly prohibited:
+
+- React-based application UI.
+- Flutter.
+- React Native.
+- HTML-based main application interface.
+- WebView-based code editor.
+- Fake execution output.
+- Fake terminal commands.
+- Fake Firebase synchronization.
+- Hardcoded student reports.
+- Decorative non-functional controls.
+- Simulated package installation.
+- Fake localhost servers.
+
+WebView is permitted for the integrated browser, HTML previews and actual web development rendering.
+
+All primary application interfaces must be native Jetpack Compose.
+
+---
+
+3. Simplified product ecosystem
+
+Create two connected applications in the overall architecture.
+
+Application A — PyStudio
+
+The current student and developer application.
+
+Includes:
+
+- Programming IDE.
+- Python runtime.
+- Web development studio.
+- Browser.
+- Terminal.
+- SQL Studio.
+- Interactive Coding Academy.
+- School curriculum.
+- Classroom.
+- Assignments.
+- Practical notebook.
+- Learning progress.
+- Notifications.
+
+Application B — PyStudio Faculty
+
+A separate future application for the teacher.
+
+Includes:
+
+- Student account management.
+- Classroom management.
+- Credential generation.
+- Password reset.
+- Lesson publishing.
+- Assignment creation.
+- Progress monitoring.
+- Notification management.
+- Reports.
+- Assessment management.
+
+Do not build the separate production Faculty application during this phase.
+
+Implement its complete backend contracts, Firebase functions, security architecture and development-only testing tools.
+
+Both applications will use the same Firebase project and compatible backend schemas.
+
+Use separate Android application IDs and Firebase application registrations.
+
+---
+
+4. Simplified role system
+
+Do not create unnecessary organizational hierarchies.
+
+There must be only two privileged account roles:
+
+1. Teacher — administrator.
+2. Student.
+
+Independent learners may use local guest mode or a regular learner account without classroom membership.
+
+The teacher is the administrator of their own classrooms.
+
+Do not introduce:
+
+- School administrator dashboards.
+- Organization administrator roles.
+- District administrator roles.
+- Unnecessary institutional approval workflows.
+
+Allow classroom metadata to contain school name, academic session, class and section.
+
+Multiple teachers may exist in future, but every teacher must be restricted to their authorized classrooms.
+
+Bootstrap the first teacher account securely using a trusted backend setup script.
+
+Never allow ordinary users to register themselves as administrators.
+
+---
+
+5. Complete Firebase integration
+
+Integrate:
+
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Cloud Messaging.
+- Cloud Functions.
+- Cloud Storage.
+- Firebase App Check.
+- Firebase Remote Config.
+- Crashlytics with privacy safeguards.
+- Firebase Emulator Suite.
+- Performance Monitoring where appropriate.
+
+Create:
+
+- Development environment.
+- Staging environment.
+- Production environment.
+
+Use compatible Firebase BoM dependencies.
+
+Provide complete configuration instructions.
+
+Include:
+
+- google-services.json placement.
+- SHA certificate configuration.
+- Authentication provider configuration.
+- Firestore indexes.
+- Security Rules.
+- Storage Rules.
+- Cloud Functions deployment.
+- FCM configuration.
+- App Check configuration.
+- Emulator setup.
+- Billing requirements.
+
+Do not invent Firebase project credentials.
+
+If Firebase is not configured, display an honest cloud-unavailable state while preserving all offline IDE and built-in learning functionality.
+
+---
+
+6. First-launch experience
+
+Create an exceptional native onboarding experience.
+
+First screen:
+
+PyStudio
+
+Learn. Code. Create.
+
+Provide three clear choices:
+
+- Join my classroom.
+- Learn independently.
+- Continue offline.
+
+Do not force users to create an account to write or execute code.
+
+Onboarding must be concise and skippable where appropriate.
+
+Use original medium-to-large illustrations showing programming, learning and development.
+
+Support:
+
+- English.
+- Hindi.
+- Hinglish.
+
+Allow language selection through a native draggable bottom sheet.
+
+Remember the selected language and onboarding state.
+
+---
+
+7. Advanced student login system
+
+Provide school-issued student login credentials.
+
+The student login interface must support:
+
+- Student Login ID.
+- Password.
+- Show or hide password.
+- Remember account.
+- Forgot password.
+- Contact teacher.
+- Sign in.
+- Account recovery.
+- Switch account.
+
+Do not require every student to possess a personal email address.
+
+Implement a secure username-based authentication flow using Firebase-compatible identity mapping or an appropriately secured custom authentication backend.
+
+Never store plaintext passwords in Firestore.
+
+Prevent username enumeration.
+
+Implement rate limiting and login abuse protection.
+
+Use generic authentication error messages where necessary.
+
+Independent learners may optionally use email/password or Google authentication.
+
+---
+
+8. Teacher-generated student accounts
+
+Implement trusted backend operations allowing the teacher to create student accounts.
+
+Teacher should be able to provide:
+
+- Student full name.
+- Student ID.
+- Class.
+- Section.
+- Roll number, if required.
+- Academic session.
+- Login username.
+- Optional school email.
+
+The backend should support:
+
+- Automatically generated unique login IDs.
+- Teacher-defined login IDs.
+- Secure random temporary passwords.
+- Bulk account generation.
+- CSV student roster import.
+- Duplicate student detection.
+- Enrollment validation.
+- Account creation status.
+- Enrollment invitations.
+- One-time activation codes.
+- Printable credential slips.
+- Secure one-time credential export.
+
+Temporary credentials must only be revealed when generated.
+
+Never provide an endpoint for retrieving an existing student's password.
+
+Do not log passwords in application logs, analytics or audit records.
+
+Avoid storing downloadable credential sheets indefinitely.
+
+---
+
+9. Complete password management
+
+Student account features:
+
+- Change password.
+- Confirm new password.
+- Reauthenticate before sensitive changes.
+- Password strength validation.
+- First-login password change.
+- Forgotten password request.
+- Account recovery through teacher.
+- Session management.
+
+Teacher backend features:
+
+- Reset a student's password.
+- Generate a temporary replacement password.
+- Require password change at next login.
+- Disable compromised accounts.
+- Re-enable accounts.
+- Revoke existing authentication sessions.
+- Resolve account recovery requests.
+
+Teacher must never be able to view a student's existing password.
+
+Use Firebase Admin SDK or the trusted authentication backend for authorized resets.
+
+Enforce mandatory password changes on the backend, not only through a UI screen.
+
+After a teacher resets credentials, invalidate previous refresh sessions and enforce server-side access restrictions until the required password change is complete.
+
+Audit privileged credential operations without recording secret values.
+
+---
+
+10. Classroom selection and management
+
+Create a beautiful class selection experience.
+
+Available default learning categories:
+
+- Class XI Computer Science.
+- Class XII Computer Science.
+- Independent Learning.
+- Beginner Programming.
+- Advanced Development.
+
+For school accounts:
+
+- Teacher assigns official class and section.
+- Students can request corrections.
+- Students cannot modify official classroom membership themselves.
+
+Students may explore publicly available learning material from other classes without changing their official enrollment.
+
+Teacher backend must support:
+
+- Create classroom.
+- Rename classroom.
+- Create sections.
+- Add students.
+- Remove students.
+- Transfer students.
+- Archive classroom.
+- Promote Class XI students to Class XII.
+- Preserve historical academic records.
+- Manage academic sessions.
+- Assign curriculum.
+
+Use secure classroom joining codes with expiry and controlled enrollment.
+
+---
+
+11. Complete application redesign
+
+The existing UI must be redesigned.
+
+Remove:
+
+- Blue glowing panels.
+- Excessive bevel effects.
+- Heavy glass borders.
+- Tiny buttons.
+- Tiny cards.
+- Excessive gradients.
+- Gaming-dashboard aesthetics.
+- Dense information panels.
+- Confusing navigation.
+- Unnecessary decorative elements.
+
+Introduce:
+
+- Pure black AMOLED dark mode.
+- Pure white light mode.
+- Large editorial headings.
+- Medium-to-large functional cards.
+- Generous whitespace.
+- Consistent typography.
+- Original high-quality illustrations.
+- Clean iconography.
+- Beautiful content hierarchy.
+- Native interactions.
+- Restrained glass materials.
+
+Use Apple Music as inspiration for editorial layouts and content presentation.
+
+Use Apple Files as inspiration for workspace management.
+
+Use Safari as inspiration for browser navigation.
+
+Use Duolingo as inspiration for interactive learning progression.
+
+Do not copy proprietary artwork, logos or branded assets.
+
+---
+
+12. Design tokens and sizing system
+
+Create a unified design system.
+
+Dark theme:
+
+- Primary background: #000000.
+- Secondary surface: #111111.
+- Elevated surface: #1C1C1E.
+- Primary text: #FFFFFF.
+- Secondary text: adaptive neutral gray.
+
+Light theme:
+
+- Primary background: #FFFFFF.
+- Secondary surface: #F2F2F7.
+- Elevated surface: #FFFFFF.
+- Primary text: #111111.
+- Secondary text: adaptive neutral gray.
+
+Use a restrained customizable accent colour.
+
+Typography:
+
+- Large page headings: approximately 30–36sp.
+- Section headings: approximately 20–24sp.
+- Card headings: approximately 17–21sp.
+- Body text: approximately 14–17sp.
+- Secondary metadata: approximately 12–14sp.
+
+Support Android font scaling.
+
+Use responsive dimensions instead of fixed screen coordinates.
+
+Primary action cards should generally be medium-to-large, approximately 120–180dp high where appropriate.
+
+Course artwork may use larger editorial cards.
+
+Touch targets must be at least 48dp.
+
+Do not shrink icons and text merely to fit more features on one screen.
+
+---
+
+13. Revolutionary Home screen
+
+Create a clean, welcoming and extremely easy-to-understand home screen.
+
+Header:
+
+- PyStudio logo.
+- Personalized greeting.
+- Profile avatar.
+- Notification button.
+
+Primary large action cards:
+
+- New Project.
+- Start Learning.
+- Open Workspace.
+- Continue Learning.
+
+Each card should contain:
+
+- Clear title.
+- Short supporting description.
+- Original illustration.
+- Obvious action.
+- Tactile press animation.
+
+Secondary sections:
+
+- Continue last project.
+- Recently opened files.
+- Today's classroom activity.
+- Upcoming assignments.
+- Recommended lessons.
+- Quick tools.
+- Learning progress.
+
+Quick tools:
+
+- Python.
+- HTML.
+- CSS.
+- JavaScript.
+- SQL.
+- Terminal.
+- Browser.
+- Localhost.
+
+Use horizontal content shelves only when appropriate.
+
+Do not turn every small piece of information into a card.
+
+Keep advanced developer features accessible without overwhelming beginners.
+
+---
+
+14. New Project experience
+
+Tapping New Project must open a native expandable bottom sheet.
+
+Project types:
+
+- Python script.
+- Python application.
+- Python multi-file project.
+- HTML website.
+- HTML, CSS and JavaScript website.
+- JavaScript project.
+- Flask application.
+- FastAPI application where supported.
+- SQL database.
+- Jupyter notebook where supported.
+- Empty project.
+- Import ZIP.
+- Clone Git repository.
+
+Project creation workflow:
+
+1. Choose project type.
+2. Enter project name.
+3. Select storage location.
+4. Select template.
+5. Configure runtime.
+6. Create project.
+7. Open editor.
+
+Provide genuinely functional starter templates.
+
+Include:
+
+- Portfolio website.
+- Calculator.
+- To-do application.
+- Python quiz.
+- Student marks calculator.
+- CSV data analysis.
+- SQLite student database.
+- Flask starter website.
+- Responsive landing page.
+
+Do not create empty templates disguised as complete projects.
+
+---
+
+15. Native bottom sheet framework
+
+Create a reusable premium bottom sheet system.
+
+Support:
+
+- Compact detent.
+- Medium detent.
+- Expanded detent.
+- Full-screen presentation.
+
+Support dragging upward and downward between states.
+
+Implement:
+
+- Gesture velocity detection.
+- Spring physics.
+- Drag handle.
+- Backdrop dimming.
+- Adaptive backdrop blur.
+- Nested scrolling.
+- Swipe-to-dismiss.
+- Keyboard-aware resizing.
+- Back gesture support.
+- Predictive back where supported.
+- Accessible focus management.
+
+Use bottom sheets for:
+
+- New project.
+- Language selection.
+- Create file.
+- Open file.
+- Run configuration.
+- Package installation.
+- Browser tabs.
+- Browser settings.
+- Editor settings.
+- Theme selection.
+- Class selection.
+- Course selection.
+- Assignment actions.
+- Notification filters.
+- Export options.
+- File management actions.
+
+Do not use bottom sheets for every full-screen workflow.
+
+Maintain clear navigation.
+
+---
+
+16. Native popups and contextual menus
+
+Build an advanced native contextual interaction system.
+
+Include:
+
+- Long-press menus.
+- Anchored popovers.
+- Contextual glass menus.
+- Confirmation dialogs.
+- Floating command palette.
+- Selection menus.
+- Toast and snackbar feedback.
+- Progress dialogs.
+- Permission explanations.
+
+File context menu:
+
+- Open.
+- Rename.
+- Duplicate.
+- Move.
+- Copy.
+- Share.
+- Delete.
+- File information.
+- Open with.
+- Set as entry point.
+
+Editor context menu:
+
+- Cut.
+- Copy.
+- Paste.
+- Select all.
+- Format.
+- Explain code.
+- Go to definition.
+- Find references.
+- Rename symbol.
+- Run selection.
+
+Use genuine functional operations.
+
+---
+
+17. Liquid Glass 4.0
+
+Implement a physically inspired native glass rendering system.
+
+Glass should be applied selectively to:
+
+- Floating bottom navigation.
+- Sidebar.
+- Browser address bar.
+- Floating search.
+- Contextual menus.
+- Bottom sheets.
+- Segmented controls.
+- Floating toolbars.
+- Autocomplete popups.
+
+Implement:
+
+- Optical refraction.
+- Backdrop sampling where technically supported.
+- Dynamic tint.
+- Subtle specular highlights.
+- Edge distortion.
+- Adaptive transparency.
+- Realistic depth.
+- Smooth spring transitions.
+- Touch-responsive highlights.
+
+Do not apply strong blur to source code, lesson text or terminal output.
+
+Do not simulate Liquid Glass through blue glowing borders.
+
+Use AGSL on supported Android versions.
+
+Provide reliable lower-version rendering fallbacks.
+
+Clearly document Android rendering limitations.
+
+---
+
+18. Morphing navigation system
+
+Primary navigation:
+
+- Home.
+- Learn.
+- Workspace.
+- Classroom.
+- Profile.
+
+Create a floating capsule navigation bar.
+
+The active selection lens should:
+
+- Travel smoothly between icons.
+- Stretch during movement.
+- Compress when settling.
+- Respond to drag gestures.
+- Use subtle optical refraction.
+- Provide haptic feedback.
+
+Allow navigation to morph into a vertical sidebar.
+
+Sidebar should include:
+
+- Home.
+- Projects.
+- File explorer.
+- Python Editor.
+- Web Studio.
+- Terminal.
+- Browser.
+- Localhost servers.
+- SQL Studio.
+- Package manager.
+- Git.
+- Debugger.
+- Notebooks.
+- Coding Academy.
+- Classroom.
+- Assignments.
+- Practical notebook.
+- Notifications.
+- Settings.
+
+When the keyboard appears, navigation should collapse or relocate without covering the editor.
+
+Adapt to landscape, tablets, foldables and Samsung DeX.
+
+---
+
+19. Complete built-in Coding Academy
+
+Do not provide only eight generic lessons.
+
+Build a genuine, extensive, preloaded programming education system.
+
+Learning must work immediately after installation.
+
+No teacher account or Firebase connection should be required for built-in courses.
+
+Use versioned curriculum content bundled with the application or downloadable through optional content packs.
+
+Include complete learning paths for:
+
+- Computer fundamentals.
+- Python.
+- HTML5.
+- CSS3.
+- JavaScript.
+- SQL.
+- Git and GitHub.
+- APIs.
+- Web development.
+- Data structures.
+- Algorithms.
+- Object-oriented programming.
+- Automation.
+- Data science.
+- Software development fundamentals.
+
+Provide beginner, intermediate and advanced difficulty levels.
+
+---
+
+20. Preloaded course content targets
+
+Build toward the following original lesson library:
+
+- Python: 120 lessons.
+- HTML5: 45 lessons.
+- CSS3: 70 lessons.
+- JavaScript: 100 lessons.
+- SQL: 60 lessons.
+- Computer fundamentals: 40 lessons.
+- Git and GitHub: 30 lessons.
+- APIs and networking: 30 lessons.
+- Data structures and algorithms: 60 lessons.
+- Class XI academic learning: 100 lessons.
+- Class XII academic learning: 100 lessons.
+
+Total target: 755 lesson entries, including academic-specific learning paths.
+
+Reuse shared concepts through referenced content modules rather than duplicating identical lessons.
+
+These are content production targets, not permission to create empty lesson records.
+
+Implement content in validated batches.
+
+Every published lesson must contain meaningful original explanations, exercises, answers and validation logic.
+
+Never display incomplete lesson counts as completed content.
+
+---
+
+21. Duolingo-inspired learning experience
+
+Create a visually engaging interactive learning path.
+
+Include:
+
+- Large lesson nodes.
+- Curved learning paths.
+- Unit banners.
+- Chapter checkpoints.
+- Skill trees.
+- Mastery indicators.
+- Progress animations.
+- Original programming illustrations.
+- Optional achievement animations.
+- Practice recommendations.
+
+Learning flow:
+
+1. Introduction.
+2. Concept explanation.
+3. Interactive demonstration.
+4. Guided exercise.
+5. Code completion.
+6. Independent exercise.
+7. Knowledge check.
+8. Real execution.
+9. Feedback.
+10. Revision summary.
+
+Support:
+
+- Tap-to-answer questions.
+- Multiple-choice questions.
+- Fill in the blanks.
+- Arrange code lines.
+- Predict output.
+- Match concepts.
+- Find syntax errors.
+- Debug broken programs.
+- Write complete programs.
+- Interactive SQL queries.
+- HTML visual challenges.
+- CSS styling challenges.
+- JavaScript behaviour challenges.
+
+Use actual code execution wherever required.
+
+---
+
+22. Intelligent learning progression
+
+Implement:
+
+- XP.
+- Mastery levels.
+- Daily goals.
+- Optional streaks.
+- Chapter completion.
+- Skill checkpoints.
+- Spaced repetition.
+- Mistake revision.
+- Personalized practice.
+- Weak-topic recommendations.
+- Placement assessments.
+- Skip-level assessments.
+- Revision reminders.
+
+Do not use manipulative engagement mechanisms.
+
+Do not block learning because a student has exhausted virtual hearts.
+
+No advertisements.
+
+No paid lives.
+
+No forced streak restoration purchases.
+
+Students must be able to retry exercises freely.
+
+Separate educational mastery from cosmetic XP.
+
+---
+
+23. Beginner-first programming education
+
+Assume some students have never written code.
+
+Start with:
+
+- What is programming?
+- What is Python?
+- What is a compiler?
+- What is an interpreter?
+- What is source code?
+- What is a variable?
+- What is a function?
+- How does print() work?
+- How does input() work?
+- Why do quotation marks matter?
+- What is indentation?
+- How do errors occur?
+
+Provide line-by-line code explanations.
+
+Allow users to tap individual code elements to understand their meaning.
+
+Include:
+
+- Interactive memory diagrams.
+- Variable value visualization.
+- Loop execution visualization.
+- Function call visualization.
+- String indexing diagrams.
+- List and dictionary visualization.
+- Execution tracing.
+
+All visual explanations must correspond to actual program behaviour.
+
+---
+
+24. Class XI Computer Science
+
+Create a separate complete academic learning area.
+
+Use the applicable CBSE Computer Science 083 syllabus for the selected academic session after verifying the official curriculum.
+
+Include relevant topics:
+
+- Computer systems.
+- Hardware and software.
+- Operating systems.
+- Memory.
+- Number systems.
+- Boolean logic.
+- Logic gates.
+- Encoding systems.
+- Algorithms.
+- Flowcharts.
+- Python fundamentals.
+- Variables.
+- Data types.
+- Operators.
+- Input and output.
+- Conditions.
+- Loops.
+- Strings.
+- Lists.
+- Tuples.
+- Dictionaries.
+- Modules.
+- Debugging.
+- Cyber safety.
+- Digital ethics.
+- Intellectual property.
+
+Each chapter should provide:
+
+- Detailed notes.
+- Quick revision.
+- Interactive lessons.
+- Important definitions.
+- Programming exercises.
+- Practical programs.
+- Output questions.
+- MCQs.
+- Short-answer questions.
+- Long-answer questions.
+- Chapter tests.
+- Viva preparation.
+
+Do not claim official syllabus alignment until verified.
+
+---
+
+25. Class XII Computer Science
+
+Create an independent Class XII curriculum.
+
+Include syllabus-appropriate topics:
+
+- Python revision.
+- Functions.
+- Scope.
+- Exception handling.
+- Text files.
+- Binary files.
+- CSV files.
+- Stack data structures.
+- Computer networks.
+- Database concepts.
+- Relational databases.
+- SQL.
+- Aggregate functions.
+- Joins.
+- Python database connectivity.
+
+Provide:
+
+- Board examination preparation.
+- Competency-based questions.
+- Chapter-wise tests.
+- Practical examination preparation.
+- Viva questions.
+- Sample papers.
+- Project guidance.
+- Revision plans.
+- Mistake notebooks.
+
+Use original or appropriately licensed examination material.
+
+Keep curriculum versions separate by academic session.
+
+---
+
+26. Multilingual learning system
+
+Support:
+
+- English.
+- Hindi.
+- Hinglish.
+
+Allow switching lesson explanation language without resetting progress.
+
+Keep programming keywords in their original programming language.
+
+Provide:
+
+- Technical term glossary.
+- English-to-Hindi explanations.
+- Beginner-friendly definitions.
+- Pronunciation assistance through supported text-to-speech.
+- Optional lesson narration.
+
+Do not depend on an external AI service for every lesson.
+
+Bundle essential explanations locally.
+
+---
+
+27. Interactive code validation engine
+
+Create a reusable assessment engine.
+
+Support:
+
+- Exact output matching.
+- Normalized whitespace matching.
+- Numeric tolerance.
+- Multiple input test cases.
+- Function-level tests.
+- Structural code checks.
+- Syntax validation.
+- Runtime error detection.
+- SQL result comparison.
+- HTML DOM checks.
+- CSS computed-style checks.
+- JavaScript behaviour tests.
+
+Use actual language runtimes.
+
+Provide meaningful feedback explaining why an answer is incorrect.
+
+Do not accept answers merely because they contain expected keywords.
+
+Allow multiple valid programming solutions.
+
+Apply execution timeouts and resource limits where technically supported.
+
+---
+
+28. Real Python development environment
+
+Preserve and strengthen the embedded CPython runtime.
+
+Support:
+
+- Offline execution.
+- Standard library.
+- Interactive input().
+- REPL.
+- Multiple files.
+- Local modules.
+- Command-line arguments.
+- Environment variables.
+- Working directories.
+- Real-time output.
+- Error tracebacks.
+- Execution interruption.
+- Runtime restart.
+- Unicode.
+- Execution history.
+- Configurable run profiles.
+
+Support project-specific dependency configurations.
+
+Provide genuine package compatibility information.
+
+Never claim unsupported desktop packages work on Android.
+
+Use compatible Android wheels or controlled native builds.
+
+Do not execute user programs on the main UI thread.
+
+---
+
+29. Universal professional code editor
+
+Build a native editor supporting:
+
+- Python.
+- HTML.
+- CSS.
+- JavaScript.
+- TypeScript syntax where supported.
+- JSON.
+- Markdown.
+- SQL.
+- XML.
+- YAML.
+- Plain text.
+
+Provide:
+
+- Syntax highlighting.
+- Line numbers.
+- Code folding.
+- Bracket matching.
+- Auto indentation.
+- Multi-cursor editing.
+- Multiple tabs.
+- Split editor.
+- Minimap.
+- Symbol outline.
+- Breadcrumbs.
+- Search and replace.
+- Regex search.
+- Project-wide search.
+- Go to definition.
+- Find references.
+- Rename symbol.
+- Error diagnostics.
+- Code actions.
+- Formatting.
+- Auto-save.
+- Crash recovery.
+- Undo and redo.
+- File history.
+- External keyboard shortcuts.
+
+Use real language intelligence providers.
+
+Distinguish full language intelligence from syntax-only support.
+
+---
+
+30. VS Code-class IntelliSense
+
+Implement context-aware code completion.
+
+Python:
+
+- Variables.
+- Functions.
+- Classes.
+- Imports.
+- Methods.
+- Parameters.
+- Built-in functions.
+- Docstrings.
+- Type hints.
+
+HTML:
+
+- Tags.
+- Attributes.
+- Closing tags.
+- ARIA attributes.
+- Semantic elements.
+- Input types.
+- Linked resources.
+
+CSS:
+
+- Properties.
+- Values.
+- Selectors.
+- Units.
+- Colours.
+- Variables.
+- Flexbox.
+- Grid.
+- Media queries.
+- Animations.
+
+JavaScript:
+
+- Keywords.
+- Functions.
+- Variables.
+- DOM APIs.
+- Events.
+- Array methods.
+- Objects.
+- Promises.
+- Async and await.
+- Imports and exports.
+
+Provide:
+
+- Inline suggestions.
+- Signature help.
+- Documentation popups.
+- Quick fixes.
+- Error markers.
+- Context-sensitive snippets.
+
+Use compatible language servers or local language intelligence engines.
+
+Do not implement autocomplete as a static keyword list and call it full IntelliSense.
+
+---
+
+31. Advanced Emmet and web development tools
+
+Support real Emmet-style expansion.
+
+Examples:
+
+- ! expands into an HTML document.
+- div.container creates a div with a class.
+- ul>li*5 creates a list structure.
+- nav>ul>li>a creates nested elements.
+- CSS abbreviations expand into appropriate declarations.
+
+Support:
+
+- Auto-closing HTML tags.
+- Linked CSS creation.
+- Linked JavaScript creation.
+- CSS colour picker.
+- Hex, RGB and HSL colour editing.
+- CSS gradient editor.
+- CSS variable navigation.
+- Asset path suggestions.
+- Image previews.
+- Responsive layout tools.
+- HTML formatting.
+- CSS formatting.
+- JavaScript formatting.
+
+Create reusable web development templates.
+
+---
+
+32. Smart coding keyboard 3.0
+
+Build a native accessory toolbar above the existing Android keyboard.
+
+Do not require a custom keyboard installation.
+
+Support Samsung Keyboard, Gboard and compatible Android input methods.
+
+Include:
+
+() [] {} "" '' : ; = _ # @
+
++ - * / % ** // != == <= >=
+
+Arrow keys, Tab, Shift Tab, Escape, Ctrl, Home, End, Undo, Redo, Copy, Paste and Run.
+
+Implement:
+
+- Paired symbol insertion.
+- Cursor placement inside brackets.
+- Selection wrapping.
+- Smart backspace.
+- Closing bracket skipping.
+- Automatic indentation.
+- Context-aware snippets.
+- HTML tag shortcuts.
+- CSS property shortcuts.
+- SQL keyword shortcuts.
+- Customizable toolbar rows.
+- Reorderable buttons.
+- Long-press secondary actions.
+- Adjustable toolbar size.
+
+Keep controls medium-sized and easy to tap.
+
+Provide an optional expanded coding control sheet.
+
+---
+
+33. PyStudio Browser — professional integrated browser
+
+Build a genuine native browser interface powered by Android WebView.
+
+The browser must be a complete developer-oriented browsing environment.
+
+Do not merely display a single website preview.
+
+Browser interface:
+
+- Floating Safari-inspired address bar.
+- Back.
+- Forward.
+- Reload.
+- Stop loading.
+- Home.
+- Tab switcher.
+- New tab.
+- Browser menu.
+- Page loading progress.
+- Secure connection indicators.
+- Native contextual actions.
+
+Support:
+
+- Multiple tabs.
+- Tab groups.
+- Tab restoration.
+- Tab history.
+- Bookmarks.
+- Browsing history.
+- Search engine selection.
+- Find in page.
+- Share page.
+- Copy URL.
+- Open externally.
+- Desktop user-agent mode.
+- Full-screen browsing.
+- Download management.
+- File uploads.
+- Zoom.
+- Text scaling.
+- Website permissions.
+- Clear browsing data.
+
+Use native Compose for browser chrome.
+
+Use WebView only for actual page content.
+
+---
+
+34. Browser tab management
+
+Create a native tab overview.
+
+Include:
+
+- Medium-to-large tab preview cards.
+- Current tab indicator.
+- Close tab.
+- Reopen recently closed tab.
+- Close all tabs.
+- Duplicate tab.
+- Tab groups.
+- Search open tabs.
+
+Support tab switching through swipe gestures where appropriate.
+
+Implement memory-aware WebView lifecycle management.
+
+Do not keep every inactive WebView fully active in memory.
+
+Preserve navigation state where practical.
+
+---
+
+35. Advanced browser developer tools
+
+Create a developer tools panel for authorized local projects.
+
+Include:
+
+- JavaScript console.
+- Console logs.
+- Warnings.
+- Errors.
+- DOM inspector.
+- Element selection.
+- HTML structure.
+- CSS style inspector.
+- Computed styles.
+- Editable CSS preview.
+- Network request inspection where supported.
+- HTTP status codes.
+- Request timing.
+- Local storage viewer.
+- Session storage viewer.
+- Cookie inspection for permitted development origins.
+- Responsive device preview.
+- Page performance diagnostics.
+
+Use appropriate WebView APIs and compatible debugging mechanisms.
+
+Clearly document which features are limited compared with desktop Chromium DevTools.
+
+Do not fabricate network logs or DOM information.
+
+Restrict privileged JavaScript bridges to explicitly trusted development origins.
+
+Never expose privileged native interfaces to arbitrary external websites.
+
+---
+
+36. Responsive website testing studio
+
+Provide a dedicated responsive testing environment.
+
+Device presets:
+
+- Small Android phone.
+- Large Android phone.
+- iPhone-style viewport.
+- Tablet.
+- Desktop.
+- Custom viewport.
+
+Support:
+
+- Width adjustment.
+- Height adjustment.
+- Portrait.
+- Landscape.
+- Device pixel ratio simulation where supported.
+- User-agent switching.
+- Screenshot capture.
+- Viewport comparison.
+- Light and dark appearance testing.
+
+Allow editor and preview to appear side by side on larger screens.
+
+Provide instant switching between source code and browser preview.
+
+Do not claim viewport simulation reproduces every browser engine or physical device behaviour.
+
+---
+
+37. Real localhost server system
+
+Implement a genuine local HTTP server.
+
+Support:
+
+- Static HTML hosting.
+- CSS.
+- JavaScript.
+- Images.
+- Fonts.
+- JSON.
+- Local project assets.
+- Multiple project servers.
+- Configurable ports.
+- Automatic port selection.
+- Start server.
+- Stop server.
+- Restart server.
+- Server logs.
+- Request history.
+- Live reload.
+- SSE or WebSocket reload notifications where appropriate.
+
+Default binding must be loopback-only.
+
+Example:
+
+http://127.0.0.1:8080
+
+Provide optional LAN access only after explicit user activation and a clear security warning.
+
+Prevent directory traversal.
+
+Restrict served files to authorized project roots.
+
+Do not expose application-private credentials or unrelated files.
+
+Show server status and active port.
+
+---
+
+38. Backend web development
+
+Support compatible local Python web frameworks.
+
+Where runtime compatibility is verified:
+
+- Flask.
+- FastAPI.
+- Built-in Python HTTP server.
+- SQLite-backed applications.
+- JSON APIs.
+
+Provide:
+
+- Run server configuration.
+- Environment variables.
+- Port management.
+- Request logs.
+- Server restart.
+- Local API testing.
+- Browser preview.
+
+For unsupported Node.js or other backend runtimes, clearly state limitations and provide a documented future integration path.
+
+Never simulate server responses to claim framework support.
+
+---
+
+39. Integrated API client
+
+Create a Postman-inspired API testing environment.
+
+Support:
+
+- GET.
+- POST.
+- PUT.
+- PATCH.
+- DELETE.
+- HEAD.
+- OPTIONS.
+- Request headers.
+- Query parameters.
+- JSON body.
+- Form body.
+- Authentication configuration.
+- Response status.
+- Response headers.
+- Response body.
+- Response time.
+- JSON formatting.
+- Request history.
+- Saved collections.
+- Environment variables.
+
+Support localhost and authorized remote APIs.
+
+Protect saved API secrets.
+
+Do not include secrets in exported collections unless explicitly requested.
+
+---
+
+40. Native permission management
+
+The application must remain usable when optional permissions are denied.
+
+Use minimum necessary permissions.
+
+Do not request all permissions during onboarding.
+
+Request permissions only when the relevant feature is used.
+
+Notifications:
+
+- If denied, maintain the in-app notification inbox.
+- Explain how to enable notifications later.
+
+Storage:
+
+- Use Storage Access Framework.
+- If external access is denied, continue using app-private projects.
+
+Camera:
+
+- Request only for an explicit feature requiring it.
+- Provide alternative attachment selection.
+
+Microphone:
+
+- Optional for supported voice features.
+- Never required for coding or learning.
+
+Location:
+
+- Do not request location for ordinary IDE or classroom functionality.
+
+Browser website permissions:
+
+- Prompt separately for camera, microphone and other supported permissions.
+- Respect origin-specific decisions.
+- Deny by default when permission is unnecessary.
+
+Create a native permission settings screen showing:
+
+- Granted.
+- Denied.
+- Not requested.
+- Restricted.
+- Open Android settings.
+
+Do not repeatedly pressure users to grant denied permissions.
+
+---
+
+41. Teacher-published lessons
+
+Prepare complete backend operations allowing teachers to publish custom lessons.
+
+Support:
+
+- Title.
+- Description.
+- Class.
+- Section.
+- Chapter.
+- Learning objectives.
+- Rich text.
+- Code examples.
+- Images.
+- PDFs.
+- Video links.
+- Interactive exercises.
+- Quizzes.
+- Practical programs.
+- Attachments.
+- Due date.
+- Scheduled publication.
+- Drafts.
+- Published status.
+- Version history.
+
+Students should receive newly published lessons through authorized Firebase synchronization.
+
+Teacher-created lessons must appear separately from built-in courses.
+
+Allow teachers to assign built-in lessons directly.
+
+Students can:
+
+- Read.
+- Download.
+- Bookmark.
+- Execute examples.
+- Complete exercises.
+- Mark completion.
+- Submit work.
+- Ask questions.
+
+---
+
+42. Advanced assignment management
+
+Support:
+
+- Python assignments.
+- HTML assignments.
+- CSS assignments.
+- JavaScript assignments.
+- SQL assignments.
+- Written assignments.
+- Quizzes.
+- Practical notebooks.
+- ZIP project submissions.
+- PDF submissions.
+
+Teacher configuration:
+
+- Title.
+- Instructions.
+- Starter code.
+- Attachments.
+- Deadline.
+- Maximum marks.
+- Rubric.
+- Test cases.
+- Allowed attempts.
+- Resubmission rules.
+- Assigned students.
+
+Student features:
+
+- Open assignment.
+- Start coding.
+- Save draft.
+- Execute code.
+- Test solution.
+- Attach files.
+- Submit.
+- View submission receipt.
+- View marks.
+- Read feedback.
+- Resubmit when authorized.
+
+Maintain submission version history.
+
+Use server timestamps for official submissions.
+
+---
+
+43. Examination and assessment system
+
+Support:
+
+- Chapter tests.
+- Timed quizzes.
+- Practical examinations.
+- Python programming assessments.
+- SQL assessments.
+- Output prediction.
+- Debugging questions.
+- Viva preparation.
+- Mock examinations.
+
+Provide:
+
+- Question navigator.
+- Timer.
+- Draft saving.
+- Answer review.
+- Submission confirmation.
+- Attempt history.
+- Results.
+- Feedback.
+- Marking rubrics.
+
+Use server-authoritative examination deadlines for online graded assessments.
+
+Handle connectivity interruptions transparently.
+
+Do not implement invasive exam surveillance.
+
+---
+
+44. Secure automatic grading
+
+Provide genuine local practice validation.
+
+For official automatic grading, prepare a separate isolated execution service.
+
+Support:
+
+- Hidden test cases.
+- Resource limits.
+- Execution timeouts.
+- Restricted network access.
+- Temporary execution environments.
+- Job queues.
+- Partial scoring.
+- Error reporting.
+
+Never execute arbitrary student code inside ordinary Firebase Cloud Functions.
+
+Do not expose hidden test cases to the student application.
+
+Until an authoritative isolated grading service is deployed, official marks must come from teacher review or another verified grading workflow.
+
+Label client-side results as practice scores.
+
+---
+
+45. Comprehensive student tracking system
+
+Track educational activity only.
+
+Track:
+
+- Account creation.
+- First login.
+- Last authenticated activity.
+- Registered installations.
+- Last successful synchronization.
+- Lessons opened.
+- Lessons completed.
+- Exercises attempted.
+- Exercises completed.
+- Quiz scores.
+- Assignment submissions.
+- Practical completion.
+- Chapter mastery.
+- Active learning session duration.
+- Revision history.
+- Learning goals.
+- Curriculum progress.
+
+Use meaningful educational events.
+
+Avoid continuous background surveillance.
+
+Do not collect:
+
+- GPS location.
+- IMEI.
+- Device serial numbers.
+- Contacts.
+- Private messages.
+- Other application usage.
+- Personal browsing history for teacher monitoring.
+- Unsubmitted private source code.
+
+Teacher reports must be limited to authorized educational information.
+
+---
+
+46. Application installation and activation tracking
+
+After authenticated enrollment, register a random installation identifier.
+
+Store:
+
+- Installation ID.
+- Associated student account.
+- Application version.
+- Android version where necessary.
+- First registration timestamp.
+- Last authenticated synchronization.
+- Notification permission state.
+- Current FCM registration token in protected backend storage.
+
+Teacher dashboard should distinguish:
+
+- Account created.
+- Never activated.
+- Activated.
+- Recently active.
+- Inactive.
+- Notification unavailable.
+- Installation status unknown.
+
+Support multiple devices per account.
+
+Handle token rotation.
+
+Remove invalid notification tokens.
+
+Allow account sign-out and session revocation.
+
+Do not claim an invalid FCM token proves that the application has been uninstalled.
+
+Firebase cannot guarantee real-time detection of every installation or uninstall.
+
+---
+
+47. Teacher analytics backend
+
+Provide authorized teacher reports.
+
+Class-level metrics:
+
+- Total enrolled students.
+- Activated accounts.
+- Recently active students.
+- Pending account activations.
+- Lesson completion rates.
+- Assignment submission rates.
+- Average assessment marks.
+- Practical notebook completion.
+- Chapter mastery distribution.
+- Topics requiring additional teaching.
+
+Individual student metrics:
+
+- Student name.
+- Class.
+- Section.
+- Academic session.
+- Last educational activity.
+- Completed lessons.
+- Pending lessons.
+- Submitted assignments.
+- Pending assignments.
+- Marks.
+- Teacher feedback.
+- Chapter mastery.
+- Revision requirements.
+
+Support filtering by:
+
+- Class.
+- Section.
+- Chapter.
+- Assignment.
+- Academic session.
+- Date range.
+
+Use server-side aggregation.
+
+Do not download every student's complete event history merely to render a summary.
+
+---
+
+48. Student progress dashboard
+
+Create a premium native progress experience.
+
+Display:
+
+- Overall learning progress.
+- Course completion.
+- Chapter mastery.
+- Weekly learning activity.
+- Personal goals.
+- Completed exercises.
+- Assignment performance.
+- Practical progress.
+- Revision recommendations.
+
+Use:
+
+- Progress rings.
+- Clean bar charts.
+- Weekly activity charts.
+- Skill mastery indicators.
+- Medium-sized summary cards.
+
+Charts must be generated from actual learning records.
+
+Clearly distinguish offline progress awaiting synchronization.
+
+Do not show invented statistics.
+
+---
+
+49. Firebase notification infrastructure
+
+Implement genuine Firebase Cloud Messaging.
+
+Teacher must be able to send:
+
+- Classroom announcements.
+- New lesson notifications.
+- Homework reminders.
+- Assignment deadlines.
+- Practical instructions.
+- Examination schedules.
+- Results announcements.
+- Feedback notifications.
+- Individual academic reminders.
+
+Targeting:
+
+- Individual student.
+- Selected students.
+- Class XI.
+- Class XII.
+- Specific section.
+- Entire authorized classroom.
+
+Implement:
+
+- Scheduled notifications.
+- Notification categories.
+- In-app inbox.
+- Unread count.
+- Read and unread states.
+- Deep links.
+- Notification preferences.
+- Notification history.
+- Duplicate prevention.
+- Retry handling.
+
+Create an authoritative Firestore notification record before attempting push delivery.
+
+FCM delivery is not guaranteed.
+
+The inbox must remain available even if push notifications are denied.
+
+Never expose marks or private information on lock-screen notification previews.
+
+---
+
+50. Digital practical notebook
+
+Build a professional digital practical file system.
+
+Each practical should include:
+
+- Program number.
+- Date.
+- Title.
+- Aim.
+- Algorithm.
+- Flowchart where applicable.
+- Source code.
+- Actual execution output.
+- Explanation.
+- Teacher remarks.
+- Marks.
+- Review status.
+
+Support:
+
+- Class XI practical notebook.
+- Class XII practical notebook.
+- Custom practical collections.
+- Teacher-assigned practicals.
+- PDF export.
+- Print-friendly formatting.
+- Submission.
+- Feedback.
+- Revision.
+
+Generate genuine program output through the runtime.
+
+Do not fabricate execution screenshots.
+
+---
+
+51. SQL Studio
+
+Build a real SQL development environment using SQLite.
+
+Include:
+
+- Database creation.
+- Table creation.
+- Schema explorer.
+- Query editor.
+- SQL autocomplete.
+- Syntax highlighting.
+- Query execution.
+- Result tables.
+- Query history.
+- Import CSV.
+- Export CSV.
+- Database backups.
+- Transaction support.
+
+Support actual SQLite operations.
+
+Provide MySQL curriculum explanations separately.
+
+Where appropriate, support authorized remote MySQL connections through a secure architecture.
+
+Do not claim SQLite implements every MySQL feature.
+
+---
+
+52. Resource library
+
+Provide a complete academic and developer resource library.
+
+Include:
+
+- Chapter notes.
+- Revision notes.
+- Cheat sheets.
+- Syntax references.
+- Python documentation.
+- HTML references.
+- CSS references.
+- JavaScript references.
+- SQL references.
+- Teacher-uploaded PDFs.
+- Practical programs.
+- Viva questions.
+- Project ideas.
+- Examination resources.
+
+Support:
+
+- Search.
+- Bookmarks.
+- Offline downloads.
+- Reading progress.
+- Class filters.
+- Subject filters.
+- Chapter filters.
+
+Use a native PDF viewing implementation where appropriate.
+
+Respect content licensing.
+
+---
+
+53. Private doubt and feedback system
+
+Students may send academic questions to their teacher.
+
+Support:
+
+- Written questions.
+- Selected code.
+- Error messages.
+- Screenshots.
+- Assignment references.
+
+Teacher responses may contain:
+
+- Explanations.
+- Code examples.
+- Resource links.
+- Attachments.
+- Revision suggestions.
+
+Statuses:
+
+- Open.
+- Answered.
+- Resolved.
+
+Provide notification integration.
+
+Do not create unrestricted public messaging or expose student contact information.
+
+---
+
+54. Student profile and account centre
+
+Create a clean Apple-inspired account screen.
+
+Include:
+
+- Profile photo.
+- Student name.
+- Login ID.
+- Class.
+- Section.
+- Academic session.
+- School name.
+- Learning progress.
+- Achievements.
+- Practical records.
+- Assignment history.
+- Saved lessons.
+- Personal notes.
+- Account security.
+- Change password.
+- Active sessions.
+- Sign out.
+
+Students may update permitted personal fields.
+
+Official enrollment fields require teacher authorization.
+
+Support account deletion and educational record retention workflows according to applicable requirements.
+
+---
+
+55. Advanced settings system
+
+Create a native grouped settings interface.
+
+Categories:
+
+General:
+
+- Language.
+- Appearance.
+- Notifications.
+- Default workspace.
+- Startup behaviour.
+
+Editor:
+
+- Font.
+- Font size.
+- Line spacing.
+- Tab width.
+- Word wrap.
+- Minimap.
+- Auto-save.
+- Auto completion.
+- Formatting.
+- Cursor style.
+- Keyboard toolbar.
+
+Runtime:
+
+- Python version information.
+- Working directory.
+- Environment variables.
+- Execution timeout.
+- Package configuration.
+
+Browser:
+
+- Search engine.
+- Homepage.
+- Default viewport.
+- Website permissions.
+- Downloads.
+- Browsing data.
+- Developer tools.
+
+Learning:
+
+- Explanation language.
+- Daily goal.
+- Revision preferences.
+- Narration.
+- Learning reminders.
+
+Cloud:
+
+- Synchronization status.
+- Account information.
+- Offline downloads.
+- Storage usage.
+
+Accessibility:
+
+- Font scaling.
+- Reduced motion.
+- Reduced transparency.
+- High contrast.
+- Haptic feedback.
+
+Every visible setting must affect actual application behaviour.
+
+---
+
+56. Universal search and command palette
+
+Create a powerful searchable command palette.
+
+Search:
+
+- Projects.
+- Files.
+- Code symbols.
+- Lessons.
+- Chapters.
+- Assignments.
+- Resources.
+- Settings.
+- Commands.
+
+Support commands such as:
+
+- New Python project.
+- Open terminal.
+- Run current file.
+- Start localhost server.
+- Open browser.
+- Format document.
+- Install package.
+- Open Class XI curriculum.
+- Change theme.
+
+Provide keyboard shortcuts for external keyboards.
+
+Use fast indexed local search and authorized remote queries.
+
+---
+
+57. Optional AI assistant
+
+Preserve and improve the optional AI assistant.
+
+Support:
+
+- Explain code.
+- Explain errors.
+- Generate examples.
+- Suggest improvements.
+- Create practice questions.
+- Provide guided hints.
+- Explain programming concepts.
+- Review proposed changes.
+
+Do not require AI for ordinary lessons or coding.
+
+Do not automatically send student source code to external AI providers.
+
+Require appropriate consent and authorization.
+
+Never expose API keys.
+
+Keep AI-generated explanations distinguishable from verified curriculum content.
+
+---
+
+58. Offline-first architecture
+
+All essential IDE functionality must work offline.
+
+Offline capabilities:
+
+- Python execution.
+- Code editing.
+- File management.
+- Built-in lessons.
+- Practice exercises.
+- Local SQL.
+- Localhost servers.
+- Local web previews.
+- Cached teacher lessons.
+- Cached assignments.
+- Draft submissions.
+- Personal notes.
+- Local progress tracking.
+
+Use Room as the local source of truth where appropriate.
+
+Implement:
+
+- Synchronization queue.
+- Retry policies.
+- Idempotent operations.
+- Conflict resolution.
+- Versioned records.
+- Server timestamps.
+- Pending synchronization indicators.
+
+Do not claim a submission is officially received until the backend acknowledges it.
+
+---
+
+59. Firebase data model
+
+Use a simplified scalable schema.
+
+Suggested collections:
+
+users/{uid}
+teachers/{teacherUid}
+classrooms/{classroomId}
+classrooms/{classroomId}/members/{uid}
+classrooms/{classroomId}/lessons/{lessonId}
+classrooms/{classroomId}/assignments/{assignmentId}
+classrooms/{classroomId}/assignments/{assignmentId}/submissions/{submissionId}
+classrooms/{classroomId}/assessments/{assessmentId}
+classrooms/{classroomId}/announcements/{announcementId}
+classrooms/{classroomId}/analytics/{aggregateId}
+users/{uid}/progress/{progressId}
+users/{uid}/notifications/{notificationId}
+users/{uid}/bookmarks/{bookmarkId}
+users/{uid}/practicals/{practicalId}
+courses/{courseId}
+courses/{courseId}/units/{unitId}
+courses/{courseId}/lessons/{lessonId}
+curriculum/{curriculumId}
+protectedInstallations/{installationId}
+protectedIdentityMappings/{mappingId}
+auditLogs/{eventId}
+
+Separate protected credentials, notification tokens and privileged records from student-readable data.
+
+Never store plaintext passwords.
+
+Design indexes based on actual query patterns.
+
+Document every collection and access rule.
+
+---
+
+60. Future Faculty backend API
+
+Prepare versioned authenticated backend operations.
+
+Account management:
+
+- createStudent
+- bulkCreateStudents
+- generateEnrollmentCredentials
+- resetStudentPassword
+- requirePasswordChange
+- disableStudent
+- enableStudent
+- revokeStudentSessions
+- getStudentAccountStatus
+
+Classroom management:
+
+- createClassroom
+- updateClassroom
+- archiveClassroom
+- enrollStudent
+- removeStudent
+- transferStudent
+- promoteStudents
+- createJoinCode
+
+Content management:
+
+- createLesson
+- updateLesson
+- publishLesson
+- scheduleLesson
+- archiveLesson
+- assignBuiltInLesson
+- createAssignment
+- updateAssignment
+- createAssessment
+
+Academic management:
+
+- reviewSubmission
+- returnSubmission
+- publishMarks
+- publishFeedback
+- getStudentProgress
+- getClassroomAnalytics
+- getPendingAssignments
+- getActivationReport
+
+Communication:
+
+- sendNotification
+- scheduleNotification
+- publishAnnouncement
+- respondToDoubt
+
+Reporting:
+
+- generateStudentReport
+- generateClassReport
+- exportClassCSV
+- exportAcademicReport
+
+For every operation, document:
+
+- Authentication requirements.
+- Required role.
+- Classroom authorization.
+- Request schema.
+- Response schema.
+- Error codes.
+- Validation.
+- Rate limits.
+- Audit events.
+- Idempotency behaviour.
+
+Do not place privileged operations directly in the student application.
+
+---
+
+61. Teacher testing infrastructure
+
+Since the production Faculty application will be built later, provide:
+
+- Firebase Emulator Suite fixtures.
+- Secure teacher bootstrap script.
+- Backend integration tests.
+- Development-only administration CLI or test interface.
+- Sample classroom.
+- Sample student accounts.
+- Sample lesson publishing workflow.
+- Sample assignment workflow.
+- Sample notification workflow.
+
+Clearly separate development fixtures from production data.
+
+Never ship development credentials in the production APK.
+
+---
+
+62. Security architecture
+
+Implement deny-by-default security rules.
+
+Enforce:
+
+- Firebase Authentication.
+- Server-authorized roles.
+- Classroom membership.
+- Teacher ownership.
+- Student record ownership.
+- Protected official marks.
+- Protected credential operations.
+- Protected notification tokens.
+- Secure attachment access.
+- Rate limiting.
+- Input validation.
+- App Check where supported.
+- Audit logging.
+
+Never trust client-supplied teacher roles.
+
+Never trust client-supplied official marks.
+
+Never allow students to read another student's private records.
+
+Keep account recovery and credential operations server-side.
+
+---
+
+63. Privacy and student safety
+
+Many users may be minors.
+
+Implement:
+
+- Age-appropriate privacy notices.
+- Data minimization.
+- Appropriate guardian authorization where required.
+- Educational purpose limitations.
+- Restricted teacher access.
+- Data retention policies.
+- Account recovery safeguards.
+- Data export.
+- Deletion workflows.
+- Secure storage.
+- Audit records.
+
+No advertising SDKs.
+
+No advertising identifiers.
+
+No invasive device tracking.
+
+No covert monitoring.
+
+No public student rankings by default.
+
+No collection of unrelated private device information.
+
+Review applicable Indian data protection requirements before real school deployment.
+
+Do not claim legal compliance without appropriate review.
+
+---
+
+64. Performance engineering
+
+Optimize for:
+
+- Mid-range Android phones.
+- Samsung Galaxy devices.
+- 60Hz displays.
+- 120Hz displays.
+- Tablets.
+- Foldables.
+- Samsung DeX.
+
+Implement:
+
+- Lazy loading.
+- Background code analysis.
+- Efficient Compose recomposition.
+- Image caching.
+- Appropriate asset sizes.
+- Memory-aware browser tabs.
+- Runtime process cleanup.
+- Efficient database queries.
+- Debounced autocomplete.
+- Incremental parsing.
+- Large-file handling.
+- Adaptive glass rendering.
+- Reduced animation quality on slower devices.
+
+Measure actual performance.
+
+Do not claim smooth 120 FPS without device testing.
+
+---
+
+65. Original application assets
+
+Create a consistent original asset library.
+
+Include:
+
+- PyStudio logo.
+- Adaptive Android app icon.
+- Splash screen.
+- Course illustrations.
+- Python course artwork.
+- HTML course artwork.
+- CSS course artwork.
+- JavaScript course artwork.
+- SQL course artwork.
+- Computer Science illustrations.
+- Project template artwork.
+- Empty states.
+- Achievement illustrations.
+- Learning path icons.
+- Error state illustrations.
+
+Use vector assets where appropriate.
+
+Use high-quality raster artwork for larger editorial cards.
+
+Provide multiple density variants where needed.
+
+Do not use tiny low-resolution illustrations.
+
+Do not place the logo inside unnecessary glowing backgrounds.
+
+---
+
+66. Firebase cost management
+
+Design for affordable classroom deployment.
+
+Implement:
+
+- Efficient pagination.
+- Limited real-time listeners.
+- Cached course content.
+- Aggregated progress records.
+- Batched writes.
+- Attachment compression.
+- Storage quotas.
+- Request limits.
+- Abuse prevention.
+- Usage monitoring.
+- Billing alerts.
+
+Document services requiring billing-enabled Firebase projects.
+
+Do not assume unlimited free Firebase usage.
+
+Budget alerts are not hard spending caps.
+
+Provide application-level safeguards to reduce accidental usage spikes.
+
+---
+
+67. Modular project structure
+
+Extend the existing architecture with appropriate modules.
+
+app
+core-designsystem
+core-glass
+core-navigation
+core-runtime
+core-editor
+core-language-intelligence
+core-terminal
+core-storage
+core-database
+core-auth
+core-firebase
+core-sync
+core-security
+core-browser
+core-localhost
+core-assessment
+core-curriculum
+feature-home
+feature-onboarding
+feature-auth
+feature-projects
+feature-editor
+feature-webstudio
+feature-browser
+feature-api-client
+feature-sql
+feature-learning
+feature-classroom
+feature-assignments
+feature-examinations
+feature-practicals
+feature-notifications
+feature-progress
+feature-resources
+feature-profile
+feature-settings
+feature-packages
+feature-git
+feature-debugger
+feature-notebooks
+feature-ai
+
+Backend:
+
+firebase/
+    functions/
+    firestore.rules
+    firestore.indexes.json
+    storage.rules
+    emulator/
+    tests/
+    scripts/
+    api-contracts/
+    documentation/
+
+Avoid unnecessary module fragmentation if the existing architecture is already maintainable.
+
+---
+
+68. Implementation milestones
+
+Phase 6A — Codebase audit and native redesign
+
+- Audit Phase 1–5.
+- Fix existing errors.
+- Replace blue glowing design.
+- Implement pure black and white themes.
+- Redesign Home.
+- Implement medium-to-large action cards.
+- Implement native bottom sheets.
+- Improve navigation.
+
+Phase 6B — Authentication and teacher account management
+
+- Firebase integration.
+- Student login.
+- Teacher bootstrap.
+- Credential generation.
+- Password reset.
+- First-login password change.
+- Classroom enrollment.
+- Security Rules.
+
+Phase 6C — Built-in Coding Academy
+
+- Curriculum engine.
+- Interactive lesson renderer.
+- Python learning path.
+- HTML learning path.
+- CSS learning path.
+- JavaScript learning path.
+- SQL learning path.
+- Progress and mastery.
+- Offline lesson packs.
+
+Phase 6D — Academic curriculum
+
+- Class XI Computer Science.
+- Class XII Computer Science.
+- Chapter notes.
+- Practical notebook.
+- Revision.
+- Viva preparation.
+- Assessment engine.
+
+Phase 6E — Professional development tools
+
+- Universal editor.
+- Language intelligence.
+- Smart keyboard.
+- Emmet.
+- Browser.
+- Developer tools.
+- Localhost.
+- API client.
+- SQL Studio.
+
+Phase 6F — Classroom cloud
+
+- Teacher-published lessons.
+- Assignments.
+- Student submissions.
+- Assessments.
+- Feedback.
+- Resource sharing.
+- Doubt system.
+
+Phase 6G — Notifications and progress
+
+- FCM.
+- Notification inbox.
+- Installation registration.
+- Learning events.
+- Progress synchronization.
+- Classroom analytics.
+- Student reports.
+
+Phase 6H — Faculty backend readiness
+
+- Complete privileged endpoints.
+- API contracts.
+- Emulator fixtures.
+- Teacher workflow tests.
+- Report generation.
+- Future Faculty integration documentation.
+
+Phase 6I — Production hardening
+
+- Security testing.
+- Performance testing.
+- Accessibility testing.
+- Offline testing.
+- Real-device testing.
+- Crash recovery.
+- Build verification.
+- Release preparation.
+
+Complete milestones sequentially.
+
+Do not create dozens of unfinished screens simultaneously.
+
+---
+
+69. Mandatory real functionality tests
+
+Verify actual Python execution:
+
+print("Hello, PyStudio!")
+
+name = input("Enter your name: ")
+print("Hello", name)
+
+import math
+print(math.sqrt(144))
+
+for i in range(5):
+    print(i)
+
+Also verify:
+
+- Offline Python execution.
+- Interactive input.
+- Multi-file imports.
+- Infinite loop interruption.
+- Runtime error reporting.
+- Compatible package installation.
+- Real HTML rendering.
+- CSS styling.
+- JavaScript DOM interaction.
+- Emmet expansion.
+- Auto-closing tags.
+- Localhost server startup.
+- Live reload.
+- Real HTTP requests.
+- SQL query execution.
+- File creation.
+- Project import.
+- Project export.
+- Browser tabs.
+- Browser downloads.
+- Editor persistence.
+- Smart keyboard insertion.
+- Native bottom sheet dragging.
+- Theme switching.
+- Permission denial fallback.
+
+---
+
+70. Firebase acceptance tests
+
+Verify:
+
+- Teacher can generate a student account.
+- Student can sign in using issued credentials.
+- First-login password change is enforced.
+- Teacher can reset a student's password.
+- Old credentials stop working.
+- Revoked sessions cannot access protected resources.
+- Student cannot retrieve another student's records.
+- Student cannot become a teacher.
+- Teacher cannot access unauthorized classrooms.
+- Teacher can publish a lesson.
+- Correct students receive the lesson.
+- Student can complete a lesson.
+- Progress synchronizes correctly.
+- Teacher can create an assignment.
+- Student can submit genuine source code.
+- Teacher can publish feedback.
+- Student cannot modify official marks.
+- Notification targeting is correct.
+- Notification inbox works when push permission is denied.
+- Duplicate submissions are prevented.
+- Offline coding works without authentication.
+- Unauthorized attachments cannot be accessed.
+
+Run Firebase Emulator Suite tests.
+
+Do not mark cloud functionality verified merely because the UI displays a success message.
+
+---
+
+71. Learning content acceptance tests
+
+Verify:
+
+- Built-in lessons work offline.
+- Lesson content is complete.
+- Code examples execute successfully.
+- Quiz answers are correct.
+- Multiple valid coding solutions are accepted.
+- Invalid solutions are rejected.
+- Lesson progress persists.
+- Mastery calculations are meaningful.
+- Language switching preserves progress.
+- Class XI and Class XII curricula remain separate.
+- Revision recommendations use real learning data.
+- Teacher-assigned built-in lessons appear correctly.
+
+Create a curriculum validation tool that checks lesson schemas, references, answer definitions and executable examples.
+
+---
+
+72. Build verification and quality gates
+
+Before marking any milestone complete:
+
+- Compile the Android project.
+- Run unit tests.
+- Run runtime integration tests.
+- Run Compose UI tests.
+- Run backend tests.
+- Run Security Rules tests.
+- Inspect build warnings.
+- Verify dependency compatibility.
+- Verify Android API compatibility.
+- Verify migration behaviour.
+
+Maintain a feature status report with:
+
+- Implemented and tested.
+- Implemented but unverified.
+- Partially implemented.
+- Not implemented.
+- Blocked by external configuration.
+
+Never report an untested feature as fully working.
+
+If the environment cannot build Android projects, provide the source and clearly identify unverified steps.
+
+---
+
+73. Final deliverables
+
+Provide:
+
+- Complete updated native Android Studio project.
+- Kotlin source code.
+- Jetpack Compose UI.
+- Native Liquid Glass components.
+- Native bottom sheet framework.
+- Complete student authentication.
+- Teacher credential management backend.
+- Firebase Cloud Functions.
+- Firestore Security Rules.
+- Storage Security Rules.
+- Firestore indexes.
+- Classroom management backend.
+- Built-in interactive Coding Academy.
+- Versioned curriculum content.
+- Class XI and XII learning sections.
+- Real Python runtime.
+- Professional universal editor.
+- Smart coding keyboard.
+- Integrated browser.
+- Browser developer tools.
+- Real localhost server.
+- API client.
+- SQL Studio.
+- Practical notebook.
+- Assignment management.
+- Notification infrastructure.
+- Student progress analytics.
+- Faculty API contracts.
+- Firebase setup guide.
+- Emulator tests.
+- Build instructions.
+- Privacy documentation.
+- Security documentation.
+- Migration guide.
+- Feature status report.
+- Known limitations.
+- Debug APK if supported.
+
+---
+
+74. Non-negotiable final product requirements
+
+PyStudio must remain:
+
+- Native.
+- Advertisement-free.
+- Beginner-friendly.
+- Powerful.
+- Offline-capable.
+- Secure.
+- Accessible.
+- Visually refined.
+- Educationally meaningful.
+- Professionally engineered.
+
+The application must not become a collection of decorative screens.
+
+Every button, setting, editor feature, lesson, notification and backend operation must have genuine functionality or be explicitly marked unavailable.
+
+Do not claim PyStudio exceeds Pydroid 3, Acode or desktop IDEs until measurable functionality, reliability and performance comparisons support that claim.
+
+Begin with the codebase audit.
+
+Then implement Phase 6A and Phase 6B.
+
+Preserve all existing working Phase 1–5 functionality.
+
+Continue through the remaining milestones only after validating the previous milestone.
+
+The ultimate goal is to build one of the most capable native Android programming and Computer Science education environments, combining professional development tools with a complete interactive learning ecosystem and secure teacher-managed classrooms.

@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Deny by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTeacher() {
+      return isSignedIn() && request.auth.token.email == 'yogwsh231@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    // Teacher-published classroom resources (PDFs, diagrams, starter ZIPs)
+    match /classrooms/{classroomId}/resources/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher() && request.resource.size <= 15 * 1024 * 1024;
+    }
+
+    // Student-scoped assignment attachments & exported practical PDFs
+    match /users/{userId}/submissions/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isTeacher());
+      allow write: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('application/pdf|application/zip|text/plain|image/.*');
+    }
+  }
+}
