@@ -984,34 +984,151 @@ fun LearningAcademyScreen(
 private fun VisualConceptCard(lesson: CurriculumLesson) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
+    val idLower = lesson.id.lowercase()
+
     LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Visual Model", style = MaterialTheme.typography.labelLarge, color = accent)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.surfaceGlass)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(accent.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(lesson.fileName, fontFamily = JetBrainsMonoFontFamily, fontSize = 11.sp, color = accent)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when {
+                "stack" in idLower -> {
+                    var stack by remember(lesson.id) { mutableStateOf(listOf(10, 20)) }
+                    var nextVal by remember(lesson.id) { mutableIntStateOf(30) }
+                    Text("Interactive Stack (LIFO)", style = MaterialTheme.typography.labelLarge, color = accent)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        stack.asReversed().forEachIndexed { idx, v ->
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (idx == 0) accent.copy(alpha = 0.22f) else tokens.surfaceGlass)
+                                    .border(0.75.dp, if (idx == 0) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = if (idx == 0) "TOP → $v" else "$v",
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    color = tokens.strongText
+                                )
+                            }
+                        }
+                        if (stack.isEmpty()) Text("(Empty Stack)", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            if (stack.size < 5) {
+                                stack = stack + nextVal
+                                nextVal += 10
+                            }
+                        }) { Text("Push $nextVal") }
+                        OutlinedButton(onClick = {
+                            if (stack.isNotEmpty()) stack = stack.dropLast(1)
+                        }) { Text("Pop") }
+                    }
                 }
-                Text("→", color = tokens.subtleText)
-                Text(
-                    text = lesson.testCases.firstOrNull()?.label ?: "Verified output",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.strongText,
-                    modifier = Modifier.weight(1f)
-                )
+                "queue" in idLower -> {
+                    var queue by remember(lesson.id) { mutableStateOf(listOf("A", "B")) }
+                    var nextChar by remember(lesson.id) { mutableStateOf('C') }
+                    Text("Interactive Queue (FIFO)", style = MaterialTheme.typography.labelLarge, color = accent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        queue.forEachIndexed { idx, v ->
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (idx == 0) accent.copy(alpha = 0.22f) else tokens.surfaceGlass)
+                                    .border(0.75.dp, if (idx == 0) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(if (idx == 0) "FRONT: $v" else v, fontFamily = JetBrainsMonoFontFamily, color = tokens.strongText)
+                            }
+                        }
+                        if (queue.isEmpty()) Text("(Empty Queue)", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            if (queue.size < 6) {
+                                queue = queue + nextChar.toString()
+                                nextChar = if (nextChar < 'Z') nextChar + 1 else 'A'
+                            }
+                        }) { Text("Enqueue $nextChar") }
+                        OutlinedButton(onClick = {
+                            if (queue.isNotEmpty()) queue = queue.drop(1)
+                        }) { Text("Dequeue") }
+                    }
+                }
+                "logic" in idLower || "boolean" in idLower || "compar" in idLower -> {
+                    var a by remember(lesson.id) { mutableStateOf(true) }
+                    var b by remember(lesson.id) { mutableStateOf(false) }
+                    Text("Interactive Logic Gate Simulator", style = MaterialTheme.typography.labelLarge, color = accent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { a = !a }) { Text("A = $a") }
+                        OutlinedButton(onClick = { b = !b }) { Text("B = $b") }
+                    }
+                    Text(
+                        text = "A and B → ${a && b}   |   A or B → ${a || b}   |   XOR → ${a != b}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 12.sp,
+                        color = tokens.strongText
+                    )
+                }
+                "slic" in idLower || "string" in idLower || "list" in idLower || "tuple" in idLower || "palindrome" in idLower -> {
+                    val items = listOf("P", "Y", "T", "H", "O", "N")
+                    var selectedIdx by remember(lesson.id) { mutableIntStateOf(0) }
+                    Text("Interactive Index Explorer (Tap a cell)", style = MaterialTheme.typography.labelLarge, color = accent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        items.forEachIndexed { idx, ch ->
+                            val active = selectedIdx == idx
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) accent.copy(alpha = 0.2f) else tokens.surfaceGlass)
+                                    .border(if (active) 1.25.dp else 0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                    .clickable { selectedIdx = idx }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text("[$idx]", fontSize = 10.sp, color = accent)
+                                Text(ch, fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold, color = tokens.strongText)
+                                Text("[${idx - items.size}]", fontSize = 10.sp, color = tokens.subtleText)
+                            }
+                        }
+                    }
+                    Text(
+                        text = "items[$selectedIdx] == items[${selectedIdx - items.size}] == '${items[selectedIdx]}'",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 12.sp,
+                        color = tokens.strongText
+                    )
+                }
+                else -> {
+                    Text("Visual Execution Model", style = MaterialTheme.typography.labelLarge, color = accent)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tokens.surfaceGlass)
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(accent.copy(alpha = 0.16f))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(lesson.fileName, fontFamily = JetBrainsMonoFontFamily, fontSize = 11.sp, color = accent)
+                        }
+                        Text("→", color = tokens.subtleText)
+                        Text(
+                            text = lesson.testCases.firstOrNull()?.label ?: "Verified output",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.strongText,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }

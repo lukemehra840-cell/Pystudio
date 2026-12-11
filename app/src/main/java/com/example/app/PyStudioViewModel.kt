@@ -27,7 +27,9 @@ import com.example.core.firebase.CloudDoubt
 import com.example.core.firebase.CloudSubmission
 import com.example.core.firebase.CloudUserProfile
 import com.example.core.firebase.FirestoreClassroomRepository
+import com.example.core.firebase.PyStudioMessagingService
 import com.example.core.firebase.authStateFlow
+import com.google.firebase.messaging.FirebaseMessaging
 import com.example.core.firebase.signInWithUserIdAndPassword
 import com.example.core.firebase.updateCurrentUserPassword
 import com.example.core.language.LanguageId
@@ -319,6 +321,10 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 totalXp = stats.xp,
                 streakDays = stats.streakDays
             )
+            runCatching {
+                val fcmToken = FirebaseMessaging.getInstance().token.await()
+                PyStudioMessagingService.persistFcmTokenIfSignedIn(getApplication(), fcmToken)
+            }
         }
     }
 

@@ -209,6 +209,11 @@ service cloud.firestore {
 
       allow delete: if isValidId(userId) && isOwner(userId);
 
+      // Device FCM Push Notification Tokens
+      match /fcmTokens/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
+
       // Synced Lesson Progress
       match /lesson_progress/{lessonId} {
         allow get: if isValidId(lessonId) && (isOwner(userId) || isTeacher());
