@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build-and-verify:
     name: Lint, Unit Tests & Debug APK
@@ -60,6 +63,20 @@ jobs:
           name: pystudio-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
+
+      - name: Publish Direct APK to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/phase-7-reconstruction'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_FILE=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          cp "$APK_FILE" PyStudio-Phase7.1-debug.apk
+          gh release delete phase-7-latest --yes 2>/dev/null || true
+          gh release create phase-7-latest PyStudio-Phase7.1-debug.apk \
+            --title "PyStudio Phase 7.1 Debug APK (Direct Download)" \
+            --notes "Automated direct APK build from commit ${{ github.sha }}" \
+            --target "${{ github.sha }}" \
+            --prerelease
 
       - name: Upload Lint & Test Reports
         if: always()
