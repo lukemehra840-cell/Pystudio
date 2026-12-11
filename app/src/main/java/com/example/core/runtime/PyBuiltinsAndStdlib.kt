@@ -4,7 +4,6 @@ import java.io.File
 import java.math.BigInteger
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
-import java.util.Base64
 import java.util.Date
 import java.util.Locale
 import kotlin.math.*
@@ -548,13 +547,53 @@ object PyStdlib {
         doc = "Base64 data encodings.",
         members = linkedMapOf(
             "b64encode" to fn("b64encode") { args, _ ->
-                PyStr(Base64.getEncoder().encodeToString(args[0].toDisplayString().toByteArray()))
+                PyStr(encodeBase64(args[0].toDisplayString().toByteArray(Charsets.UTF_8)))
             },
             "b64decode" to fn("b64decode") { args, _ ->
-                PyStr(String(Base64.getDecoder().decode(args[0].toDisplayString())))
+                PyStr(String(decodeBase64(args[0].toDisplayString()), Charsets.UTF_8))
             }
         )
     )
+
+    private fun encodeBase64(input: ByteArray): String {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val out = StringBuilder(((input.size + 2) / 3) * 4)
+        var i = 0
+        while (i < input.size) {
+            val b0 = input[i].toInt() and 0xFF
+            val b1 = if (i + 1 < input.size) input[i + 1].toInt() and 0xFF else -1
+            val b2 = if (i + 2 < input.size) input[i + 2].toInt() and 0xFF else -1
+            out.append(alphabet[b0 ushr 2])
+            out.append(alphabet[((b0 and 0x03) shl 4) or (if (b1 >= 0) (b1 ushr 4) else 0)])
+            out.append(if (b1 >= 0) alphabet[((b1 and 0x0F) shl 2) or (if (b2 >= 0) (b2 ushr 6) else 0)] else '=')
+            out.append(if (b2 >= 0) alphabet[b2 and 0x3F] else '=')
+            i += 3
+        }
+        return out.toString()
+    }
+
+    private fun decodeBase64(input: String): ByteArray {
+        val clean = input.filter { !it.isWhitespace() }
+        val table = IntArray(128) { -1 }.apply {
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".forEachIndexed { idx, ch ->
+                this[ch.code] = idx
+            }
+        }
+        val out = ArrayList<Byte>((clean.length * 3) / 4)
+        var i = 0
+        while (i + 3 < clean.length) {
+            val c0 = table[clean[i].code.coerceIn(0, 127)]
+            val c1 = table[clean[i + 1].code.coerceIn(0, 127)]
+            val c2 = if (clean[i + 2] == '=') -1 else table[clean[i + 2].code.coerceIn(0, 127)]
+            val c3 = if (clean[i + 3] == '=') -1 else table[clean[i + 3].code.coerceIn(0, 127)]
+            if (c0 < 0 || c1 < 0) break
+            out.add(((c0 shl 2) or (c1 ushr 4)).toByte())
+            if (c2 >= 0) out.add((((c1 and 0x0F) shl 4) or (c2 ushr 2)).toByte())
+            if (c3 >= 0) out.add((((c2 and 0x03) shl 6) or c3).toByte())
+            i += 4
+        }
+        return out.toByteArray()
+    }
 
     private fun createCopyModule(): PyModule = PyModule(
         name = "copy",

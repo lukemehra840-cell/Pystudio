@@ -44,21 +44,22 @@ jobs:
               -dname "CN=Android Debug,O=PyStudio,C=US"
           fi
 
-      - name: Run Android Lint (Debug)
-        run: ./gradlew lintDebug --stacktrace
-
       - name: Run Unit Tests (Debug)
         run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Run Android Lint (Debug)
+        run: ./gradlew lintDebug --stacktrace
+
       - name: Upload Debug APK Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pystudio-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
 
       - name: Upload Lint & Test Reports
         if: always()
@@ -68,5 +69,6 @@ jobs:
           path: |
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-debug.xml
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
             app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
