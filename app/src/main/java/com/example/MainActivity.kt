@@ -159,6 +159,7 @@ fun PyStudioAppRoot(
     val classroomAssignments by vm.classroomAssignments.collectAsStateWithLifecycle()
     val mySubmissions by vm.mySubmissions.collectAsStateWithLifecycle()
     val classroomSubmissions by vm.classroomSubmissions.collectAsStateWithLifecycle()
+    val adminUsers by vm.adminUsers.collectAsStateWithLifecycle()
     val myDoubts by vm.myDoubts.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val aiUiState by vm.aiUiState.collectAsStateWithLifecycle()
@@ -560,6 +561,8 @@ fun PyStudioAppRoot(
                                                 AppRole.ADMIN -> AdminDashboardScreen(
                                                     adminName = cloudAuth.displayName,
                                                     statusMessage = cloudAuth.statusMessage,
+                                                    users = adminUsers,
+                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
                                                     onCreateAccountRequested = { role, name, uid, _, cls, sec, roll, teacher ->
                                                         vm.setAuthLoading(
                                                             false,
@@ -577,7 +580,14 @@ fun PyStudioAppRoot(
                                                     submissions = classroomSubmissions,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onPublishLesson = vm::publishLessonAsTeacher,
+                                                    onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                    onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
                                                 AppRole.STUDENT -> HomeDashboardScreen(
@@ -620,6 +630,8 @@ fun PyStudioAppRoot(
                                                 AppRole.ADMIN -> AdminDashboardScreen(
                                                     adminName = cloudAuth.displayName,
                                                     statusMessage = cloudAuth.statusMessage,
+                                                    users = adminUsers,
+                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
                                                     onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
                                                         vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
                                                     },
@@ -635,7 +647,14 @@ fun PyStudioAppRoot(
                                                     initialSection = 1,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onPublishLesson = vm::publishLessonAsTeacher,
+                                                    onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                    onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
                                                 AppRole.STUDENT -> LearningAcademyScreen(
@@ -666,6 +685,8 @@ fun PyStudioAppRoot(
                                                 AppRole.ADMIN -> AdminDashboardScreen(
                                                     adminName = cloudAuth.displayName,
                                                     statusMessage = cloudAuth.statusMessage,
+                                                    users = adminUsers,
+                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
                                                     onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
                                                         vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
                                                     },
@@ -681,7 +702,14 @@ fun PyStudioAppRoot(
                                                     initialSection = 2,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onPublishLesson = vm::publishLessonAsTeacher,
+                                                    onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                    onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
                                                 AppRole.STUDENT -> ProjectsScreen(
@@ -713,6 +741,8 @@ fun PyStudioAppRoot(
                                                 AppRole.ADMIN -> AdminDashboardScreen(
                                                     adminName = cloudAuth.displayName,
                                                     statusMessage = cloudAuth.statusMessage,
+                                                    users = adminUsers,
+                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
                                                     onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
                                                         vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
                                                     },
@@ -728,7 +758,14 @@ fun PyStudioAppRoot(
                                                     initialSection = 3,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                    onPublishLesson = vm::publishLessonAsTeacher,
+                                                    onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                    onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
                                                 AppRole.STUDENT -> ClassroomScreen(
@@ -821,7 +858,8 @@ fun PyStudioAppRoot(
                         onNewProjectClick = { showGlobalNewProject = true },
                         onStartDebug = { vm.runActiveScript(debugMode = true) },
                         onOpenCommandPalette = { showCommandPalette = true },
-                        onOpenAiAssistant = { showAiSheet = true }
+                        onOpenAiAssistant = { showAiSheet = true },
+                        appRole = cloudAuth.appRole
                     )
 
                     // Native Expandable Bottom Sheet for New Project Creation

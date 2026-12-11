@@ -199,6 +199,14 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         else repo.observeClassroomSubmissions(cls.id, user.uid).catch { emit(emptyList()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val adminUsers: StateFlow<List<CloudUserProfile>> = combine(_authUser, _cloudAuthState) { user, authState ->
+        user to authState.appRole
+    }.flatMapLatest { (user, role) ->
+        val repo = cloudRepo
+        if (user == null || role != AppRole.ADMIN || repo == null) flowOf(emptyList())
+        else repo.observeAllUsersForAdmin(user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val myDoubts: StateFlow<List<CloudDoubt>> = _authUser.flatMapLatest { user ->
         val repo = cloudRepo
         if (user == null || repo == null) flowOf(emptyList())
@@ -1031,6 +1039,57 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 statusMessage = res.fold(
                     onSuccess = { "Classroom '$name' created with join code ${joinCode.uppercase()}." },
                     onFailure = { it.message ?: "Only verified teachers can create classrooms." }
+                )
+            )
+        }
+    }
+
+    fun publishLessonAsTeacher(
+        classroomId: String,
+        title: String,
+        summary: String,
+        bodyMarkdown: String,
+        starterCode: String,
+        language: String
+    ) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.publishLessonAsTeacher(classroomId, title, summary, bodyMarkdown, starterCode, language)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Lesson '$title' published to class." },
+                    onFailure = { it.message ?: "Unable to publish lesson." }
+                )
+            )
+        }
+    }
+
+    fun publishAnnouncementAsTeacher(
+        classroomId: String,
+        memberUids: List<String>,
+        title: String,
+        body: String
+    ) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.publishAnnouncementAsTeacher(classroomId, memberUids, title, body)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { count -> "Announcement sent to $count students." },
+                    onFailure = { it.message ?: "Unable to send announcement." }
+                )
+            )
+        }
+    }
+
+    fun updateUserAccountStatus(targetUid: String, status: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.updateUserAccountStatus(targetUid, status)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Account status updated to $status." },
+                    onFailure = { it.message ?: "Unable to update account status." }
                 )
             )
         }

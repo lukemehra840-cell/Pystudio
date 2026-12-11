@@ -424,7 +424,8 @@ fun LiquidGlassSidebarDrawer(
     onNewProjectClick: () -> Unit,
     onStartDebug: () -> Unit,
     onOpenCommandPalette: () -> Unit,
-    onOpenAiAssistant: () -> Unit
+    onOpenAiAssistant: () -> Unit,
+    appRole: AppRole = AppRole.STUDENT
 ) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
@@ -512,8 +513,16 @@ fun LiquidGlassSidebarDrawer(
                                     .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(10.dp))
                             )
                             Column {
-                                Text("PyStudio 2.0", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                                Text("Studio & Coding Academy", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                                Text("PyStudio", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                Text(
+                                    when (appRole) {
+                                        AppRole.ADMIN -> "Administrator Console"
+                                        AppRole.TEACHER -> "Faculty & CS Studio"
+                                        AppRole.STUDENT -> "Student Learning Studio"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.subtleText
+                                )
                             }
                         }
                         IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("drawer_close_button")) {
@@ -537,35 +546,68 @@ fun LiquidGlassSidebarDrawer(
 
                     Spacer(Modifier.height(10.dp))
 
-                    val devTools = listOf(
-                        Triple("Home", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
-                        Triple("Workspace & Projects", Icons.Rounded.Folder) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
-                        Triple("Universal Code Editor", Icons.Rounded.Code) { onNavigateSecondary(SecondaryScreen.EDITOR); onDismiss() },
-                        Triple("Terminal & Python REPL", Icons.Rounded.Terminal) { onNavigateSecondary(SecondaryScreen.TERMINAL); onDismiss() },
-                        Triple("SQL Studio (SQLite)", Icons.Rounded.Storage) { onNavigateSecondary(SecondaryScreen.SQL_STUDIO); onDismiss() },
-                        Triple("PyStudio Browser 2.0", Icons.Rounded.Language) { onNavigateSecondary(SecondaryScreen.BROWSER); onDismiss() },
-                        Triple("Localhost Servers", Icons.Rounded.Dns) { onNavigateSecondary(SecondaryScreen.SERVERS); onDismiss() },
-                        Triple("REST API Client", Icons.Rounded.Http) { onNavigateSecondary(SecondaryScreen.API_CLIENT); onDismiss() },
-                        Triple("Debugger", Icons.Rounded.BugReport) { onStartDebug(); onDismiss() },
-                        Triple("Package Inventory", Icons.Rounded.Inventory2) { onNavigateSecondary(SecondaryScreen.PACKAGES); onDismiss() }
-                    ).filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
+                    val devTools = when (appRole) {
+                        AppRole.ADMIN -> listOf(
+                            Triple("Admin Dashboard", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
+                            Triple("Manage Accounts", Icons.Rounded.Groups) { onNavigatePrimary(PrimaryDestination.LEARN); onDismiss() },
+                            Triple("Classes & Sections", Icons.Rounded.School) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
+                            Triple("Activity & Audit", Icons.Rounded.BarChart) { onNavigatePrimary(PrimaryDestination.CLASSROOM); onDismiss() }
+                        )
+                        AppRole.TEACHER -> listOf(
+                            Triple("Teacher Overview", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
+                            Triple("My Classes", Icons.Rounded.Groups) { onNavigatePrimary(PrimaryDestination.LEARN); onDismiss() },
+                            Triple("Create Content", Icons.Rounded.Add) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
+                            Triple("Review Submissions", Icons.Rounded.Assignment) { onNavigatePrimary(PrimaryDestination.CLASSROOM); onDismiss() },
+                            Triple("Python Code Editor", Icons.Rounded.Code) { onNavigateSecondary(SecondaryScreen.EDITOR); onDismiss() },
+                            Triple("Terminal & REPL", Icons.Rounded.Terminal) { onNavigateSecondary(SecondaryScreen.TERMINAL); onDismiss() },
+                            Triple("SQL Studio", Icons.Rounded.Storage) { onNavigateSecondary(SecondaryScreen.SQL_STUDIO); onDismiss() }
+                        )
+                        AppRole.STUDENT -> listOf(
+                            Triple("Today", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
+                            Triple("Studio & Projects", Icons.Rounded.Folder) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
+                            Triple("Python Code Editor", Icons.Rounded.Code) { onNavigateSecondary(SecondaryScreen.EDITOR); onDismiss() },
+                            Triple("Terminal & Python REPL", Icons.Rounded.Terminal) { onNavigateSecondary(SecondaryScreen.TERMINAL); onDismiss() },
+                            Triple("SQL Studio (SQLite)", Icons.Rounded.Storage) { onNavigateSecondary(SecondaryScreen.SQL_STUDIO); onDismiss() },
+                            Triple("Web Browser Preview", Icons.Rounded.Language) { onNavigateSecondary(SecondaryScreen.BROWSER); onDismiss() },
+                            Triple("Localhost Servers", Icons.Rounded.Dns) { onNavigateSecondary(SecondaryScreen.SERVERS); onDismiss() },
+                            Triple("REST API Client", Icons.Rounded.Http) { onNavigateSecondary(SecondaryScreen.API_CLIENT); onDismiss() },
+                            Triple("Debugger", Icons.Rounded.BugReport) { onStartDebug(); onDismiss() },
+                            Triple("Package Inventory", Icons.Rounded.Inventory2) { onNavigateSecondary(SecondaryScreen.PACKAGES); onDismiss() }
+                        )
+                    }.filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
 
-                    val learningTools = listOf(
-                        Triple("Coding Academy & Class XI/XII", Icons.Rounded.School) { onNavigatePrimary(PrimaryDestination.LEARN); onDismiss() },
-                        Triple("Classroom & Assignments", Icons.Rounded.Groups) { onNavigatePrimary(PrimaryDestination.CLASSROOM); onDismiss() },
-                        Triple("Digital Practical Notebook", Icons.Rounded.Assignment) { onNavigateSecondary(SecondaryScreen.PRACTICALS); onDismiss() },
-                        Triple("Resource Library & Viva Q&A", Icons.Rounded.LibraryBooks) { onNavigateSecondary(SecondaryScreen.RESOURCES); onDismiss() },
-                        Triple("Progress Analytics", Icons.Rounded.BarChart) { onNavigateSecondary(SecondaryScreen.PROGRESS); onDismiss() },
-                        Triple("Coding Notes & Mistakes", Icons.Rounded.MenuBook) { onNavigateSecondary(SecondaryScreen.NOTEBOOK); onDismiss() },
-                        Triple(
-                            if (unreadNotificationCount > 0) "Notifications ($unreadNotificationCount)" else "Notifications Inbox",
-                            Icons.Rounded.Notifications
-                        ) { onNavigateSecondary(SecondaryScreen.NOTIFICATIONS); onDismiss() },
-                        Triple("Optional AI Study Helper", Icons.Rounded.AutoAwesome) { onDismiss(); onOpenAiAssistant() },
-                        Triple("Command Palette", Icons.Rounded.KeyboardCommandKey) { onDismiss(); onOpenCommandPalette() },
-                        Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
-                        Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }
-                    ).filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
+                    val learningTools = when (appRole) {
+                        AppRole.ADMIN -> listOf(
+                            Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
+                            Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }
+                        )
+                        AppRole.TEACHER -> listOf(
+                            Triple("Digital Practical File", Icons.Rounded.Assignment) { onNavigateSecondary(SecondaryScreen.PRACTICALS); onDismiss() },
+                            Triple("Resource Library", Icons.Rounded.LibraryBooks) { onNavigateSecondary(SecondaryScreen.RESOURCES); onDismiss() },
+                            Triple(
+                                if (unreadNotificationCount > 0) "Notifications ($unreadNotificationCount)" else "Notifications",
+                                Icons.Rounded.Notifications
+                            ) { onNavigateSecondary(SecondaryScreen.NOTIFICATIONS); onDismiss() },
+                            Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
+                            Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }
+                        )
+                        AppRole.STUDENT -> listOf(
+                            Triple("Coding Academy & Class XI/XII", Icons.Rounded.School) { onNavigatePrimary(PrimaryDestination.LEARN); onDismiss() },
+                            Triple("Classroom & Assignments", Icons.Rounded.Groups) { onNavigatePrimary(PrimaryDestination.CLASSROOM); onDismiss() },
+                            Triple("Digital Practical Notebook", Icons.Rounded.Assignment) { onNavigateSecondary(SecondaryScreen.PRACTICALS); onDismiss() },
+                            Triple("Resource Library & Viva Q&A", Icons.Rounded.LibraryBooks) { onNavigateSecondary(SecondaryScreen.RESOURCES); onDismiss() },
+                            Triple("Progress Analytics", Icons.Rounded.BarChart) { onNavigateSecondary(SecondaryScreen.PROGRESS); onDismiss() },
+                            Triple("Coding Notes & Mistakes", Icons.Rounded.MenuBook) { onNavigateSecondary(SecondaryScreen.NOTEBOOK); onDismiss() },
+                            Triple(
+                                if (unreadNotificationCount > 0) "Notifications ($unreadNotificationCount)" else "Notifications Inbox",
+                                Icons.Rounded.Notifications
+                            ) { onNavigateSecondary(SecondaryScreen.NOTIFICATIONS); onDismiss() },
+                            Triple("AI Study Helper", Icons.Rounded.AutoAwesome) { onDismiss(); onOpenAiAssistant() },
+                            Triple("Command Palette", Icons.Rounded.KeyboardCommandKey) { onDismiss(); onOpenCommandPalette() },
+                            Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
+                            Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }
+                        )
+                    }.filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
 
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(2.dp),

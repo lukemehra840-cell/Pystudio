@@ -472,6 +472,105 @@ class FirestoreClassroomRepository(
         }
     }
 
+    suspend fun publishLessonAsTeacher(
+        classroomId: String,
+        title: String,
+        summary: String,
+        bodyMarkdown: String,
+        starterCode: String,
+        language: String
+    ): Result<String> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        if (title.trim().length < 2) return Result.failure(IllegalArgumentException("Lesson title must be at least 2 characters."))
+        val lessonId = "les_${System.currentTimeMillis()}"
+        val path = "classrooms/$classroomId/lessons/$lessonId"
+        return try {
+            db.collection("classrooms").document(classroomId)
+                .collection("lessons").document(lessonId)
+                .set(
+                    mapOf(
+                        "classroomId" to classroomId,
+                        "title" to title.trim().take(140),
+                        "summary" to summary.trim().ifBlank { title.trim() }.take(400),
+                        "bodyMarkdown" to bodyMarkdown.trim().ifBlank { summary.trim() }.take(30_000),
+                        "starterCode" to starterCode.take(24_000),
+                        "language" to language.ifBlank { "Python" }.take(30),
+                        "orderIndex" to (System.currentTimeMillis() % 1000L),
+                        "published" to true,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(lessonId)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun publishAnnouncementAsTeacher(
+        classroomId: String,
+        memberUids: List<String>,
+        title: String,
+        body: String
+    ): Result<Int> {
+        val teacherUid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        if (title.isBlank() || body.isBlank()) return Result.failure(IllegalArgumentException("Title and message are required."))
+        val targets = memberUids.filter { it.isNotBlank() && it != teacherUid }
+        var sent = 0
+        return try {
+            val notifId = "ann_${System.currentTimeMillis()}"
+            for (studentUid in targets) {
+                db.collection("users").document(studentUid)
+                    .collection("notifications").document(notifId)
+                    .set(
+                        mapOf(
+                            "title" to title.trim().take(140),
+                            "body" to body.trim().take(1500),
+                            "category" to "announcement",
+                            "read" to false,
+                            "classroomId" to classroomId,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                sent++
+            }
+            Result.success(sent)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "users/*/notifications")
+            Result.failure(e)
+        }
+    }
+
+    fun observeAllUsersForAdmin(adminUid: String): Flow<List<CloudUserProfile>> = flow {
+        val path = "users"
+        emitAll(
+            db.collection("users")
+                .snapshots()
+                .map { snap -> snap.toObjects(CloudUserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .wrapFirestoreErrors(OperationType.LIST, path, adminUid)
+        )
+    }
+
+    suspend fun updateUserAccountStatus(targetUid: String, status: String): Result<Unit> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Admin sign-in required."))
+        val path = "users/$targetUid"
+        return try {
+            db.collection("users").document(targetUid)
+                .update(
+                    mapOf(
+                        "accountStatus" to if (status == "disabled") "disabled" else "active",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     fun observeClassroomLessons(classroomId: String, userId: String): Flow<List<CloudClassroomLesson>> = flow {
         val path = "classrooms/$classroomId/lessons"
         emitAll(

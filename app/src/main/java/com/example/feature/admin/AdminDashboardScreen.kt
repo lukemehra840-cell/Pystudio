@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
+import com.example.core.firebase.CloudUserProfile
 import com.example.core.glass.LiquidGlassCard
 import com.example.core.ui.PyStudioExpandableBottomSheet
 import com.example.core.ui.SheetDetent
@@ -58,6 +63,8 @@ import com.example.core.ui.SheetDetent
 fun AdminDashboardScreen(
     adminName: String,
     statusMessage: String?,
+    users: List<CloudUserProfile> = emptyList(),
+    onToggleAccountStatus: (targetUid: String, newStatus: String) -> Unit = { _, _ -> },
     onCreateAccountRequested: (
         role: String,
         fullName: String,
@@ -77,6 +84,17 @@ fun AdminDashboardScreen(
 
     var showCreateAccountSheet by remember { mutableStateOf(false) }
     var createRole by remember { mutableStateOf("STUDENT") }
+    var searchQuery by remember { mutableStateOf("") }
+    var roleFilter by remember { mutableStateOf("ALL") }
+
+    val filteredUsers = remember(users, searchQuery, roleFilter) {
+        users.filter { u ->
+            (roleFilter == "ALL" || u.role.equals(roleFilter, ignoreCase = true)) &&
+                (searchQuery.isBlank() ||
+                    u.displayName.contains(searchQuery, ignoreCase = true) ||
+                    u.userId.contains(searchQuery, ignoreCase = true))
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize().testTag("admin_dashboard_screen")) {
         LazyColumn(
@@ -162,16 +180,67 @@ fun AdminDashboardScreen(
 
             item {
                 LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.UploadFile, contentDescription = null, tint = accent)
-                            Text("Deployment Scope", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                        }
-                        Text(
-                            "Active classes: Class XI Computer Science & Class XII Computer Science. Passwords are issued as temporary credentials and never stored in plaintext.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.subtleText
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Provisioned Accounts (${filteredUsers.size})", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text("Search by Name or User ID...") },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("ALL" to "All", "TEACHER" to "Teachers", "STUDENT" to "Students").forEach { (key, label) ->
+                                val active = roleFilter == key
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (active) accent else tokens.surfaceGlass)
+                                        .clickable { roleFilter = key }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(label, color = if (active) Color.White else tokens.strongText, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            items(filteredUsers, key = { it.uid.ifBlank { it.id } }) { u ->
+                val isDisabled = u.accountStatus == "disabled"
+                LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${u.displayName} (${u.userId.ifBlank { u.uid.take(8) }})", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Text(
+                                text = "${u.role.uppercase()} • ${u.classLevel.replace('_', ' ')} ${if (u.section.isNotBlank()) "Sec ${u.section}" else ""} • ${u.accountStatus}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDisabled) Color(0xFFFF453A) else tokens.subtleText
+                            )
+                        }
+                        if (u.role != "admin") {
+                            OutlinedButton(
+                                onClick = {
+                                    onToggleAccountStatus(u.uid, if (isDisabled) "active" else "disabled")
+                                },
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(
+                                    if (isDisabled) Icons.Rounded.CheckCircle else Icons.Rounded.Block,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (isDisabled) "Activate" else "Disable", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
                     }
                 }
             }

@@ -3,6 +3,7 @@ package com.example.feature.teacher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,14 +18,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RateReview
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -69,7 +77,14 @@ fun TeacherDashboardScreen(
     initialSection: Int = 0, // 0=Overview, 1=Classes, 2=Create, 3=Submissions
     onSelectClassroom: (CloudClassroom) -> Unit,
     onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit,
+    onPublishLesson: (classroomId: String, title: String, summary: String, bodyMarkdown: String, starterCode: String, language: String) -> Unit = { _, _, _, _, _, _ -> },
+    onPublishAnnouncement: (classroomId: String, memberUids: List<String>, title: String, body: String) -> Unit = { _, _, _, _ -> },
     onGradeSubmission: (submissionId: String, marksAwarded: Long, feedback: String, status: String) -> Unit,
+    onOpenEditor: () -> Unit = {},
+    onOpenTerminal: () -> Unit = {},
+    onOpenSqlStudio: () -> Unit = {},
+    onOpenPracticals: () -> Unit = {},
+    onTestStudentCode: (fileName: String, code: String) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -77,6 +92,8 @@ fun TeacherDashboardScreen(
     val accent = LocalAccentColor.current
 
     var showCreateAssignment by remember(initialSection) { mutableStateOf(initialSection == 2) }
+    var showCreateLesson by remember { mutableStateOf(false) }
+    var showAnnouncement by remember { mutableStateOf(false) }
     var submissionFilter by remember { mutableStateOf("ALL") }
     var reviewingSubmission by remember { mutableStateOf<CloudSubmission?>(null) }
 
@@ -126,6 +143,38 @@ fun TeacherDashboardScreen(
                 }
             }
 
+            // Teacher Coding Studio Tools (same Python Editor, Terminal, SQL & Practicals)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Teacher Coding Studio", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    ) {
+                        OutlinedButton(onClick = onOpenEditor, shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Python Editor")
+                        }
+                        OutlinedButton(onClick = onOpenTerminal, shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Terminal & REPL")
+                        }
+                        OutlinedButton(onClick = onOpenSqlStudio, shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Rounded.Storage, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("SQL Studio")
+                        }
+                        OutlinedButton(onClick = onOpenPracticals, shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Practicals")
+                        }
+                    }
+                }
+            }
+
             // Assigned Classes
             item {
                 Text("Assigned Classes", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
@@ -172,18 +221,40 @@ fun TeacherDashboardScreen(
                 }
             }
 
-            // Quick Publish Assignment
+            // Quick Publish Actions (Assignment, Custom Lesson, Announcement)
             if (selectedClassroom != null) {
                 item {
-                    Button(
-                        onClick = { showCreateAssignment = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Publish Assignment for ${selectedClassroom.name}")
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { showCreateAssignment = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Publish Assignment for ${selectedClassroom.name}")
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { showCreateLesson = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Add Lesson")
+                            }
+                            OutlinedButton(
+                                onClick = { showAnnouncement = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Announce")
+                            }
+                        }
                     }
                 }
             }
@@ -316,6 +387,18 @@ fun TeacherDashboardScreen(
                     if (targetSub.runtimeOutput.isNotBlank()) {
                         Text("Output: ${targetSub.runtimeOutput}", fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
                     }
+                    OutlinedButton(
+                        onClick = {
+                            onTestStudentCode("review_${targetSub.studentName.replace(" ", "_")}.py", targetSub.sourceCode)
+                            reviewingSubmission = null
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Open & Run Student Code in Editor")
+                    }
                     OutlinedTextField(value = marksInput, onValueChange = { marksInput = it.filter(Char::isDigit) }, label = { Text("Marks Awarded") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = feedbackInput, onValueChange = { feedbackInput = it }, label = { Text("Feedback") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -340,6 +423,68 @@ fun TeacherDashboardScreen(
                             Text("Save Marks")
                         }
                     }
+                }
+            }
+        }
+
+        // Publish Custom Lesson Sheet
+        PyStudioExpandableBottomSheet(
+            visible = showCreateLesson && selectedClassroom != null,
+            title = "Publish Custom Lesson",
+            subtitle = "Students in ${selectedClassroom?.name ?: "class"} receive this lesson automatically.",
+            initialDetent = SheetDetent.EXPANDED,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showCreateLesson = false },
+            testTagName = "teacher_create_lesson_sheet"
+        ) {
+            var title by remember { mutableStateOf("") }
+            var summary by remember { mutableStateOf("") }
+            var body by remember { mutableStateOf("") }
+            var starter by remember { mutableStateOf("# Example code\nprint(\"Hello Class!\")\n") }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Lesson Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = summary, onValueChange = { summary = it }, label = { Text("Short Summary") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("Explanation / Notes") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = starter, onValueChange = { starter = it }, label = { Text("Starter Code") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = {
+                        val cls = selectedClassroom ?: return@Button
+                        onPublishLesson(cls.id, title, summary, body, starter, "Python")
+                        showCreateLesson = false
+                    },
+                    enabled = title.trim().length >= 2,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Publish Lesson")
+                }
+            }
+        }
+
+        // Publish Announcement Sheet
+        PyStudioExpandableBottomSheet(
+            visible = showAnnouncement && selectedClassroom != null,
+            title = "Send Class Announcement",
+            subtitle = "Notifies all enrolled students in ${selectedClassroom?.name ?: "class"}.",
+            initialDetent = SheetDetent.MEDIUM,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showAnnouncement = false },
+            testTagName = "teacher_announcement_sheet"
+        ) {
+            var title by remember { mutableStateOf("") }
+            var message by remember { mutableStateOf("") }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Announcement Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = message, onValueChange = { message = it }, label = { Text("Message to Students") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = {
+                        val cls = selectedClassroom ?: return@Button
+                        onPublishAnnouncement(cls.id, cls.memberUids, title, message)
+                        showAnnouncement = false
+                    },
+                    enabled = title.isNotBlank() && message.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Send Announcement")
                 }
             }
         }
