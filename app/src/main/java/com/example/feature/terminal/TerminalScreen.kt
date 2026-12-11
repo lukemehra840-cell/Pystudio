@@ -286,7 +286,7 @@ fun TerminalScreen(
                                     modifier = Modifier.height(30.dp)
                                 ) {
                                     Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.Rounded.Code, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
                                         Text("Edit Code", style = MaterialTheme.typography.labelSmall, color = accent)
                                     }
                                 }
