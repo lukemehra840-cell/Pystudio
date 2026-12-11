@@ -20,4 +20,8 @@
     <string name="desc_backdrop">Liquid glass atmospheric backdrop</string>
     <string name="firestore_database_id" translatable="false">ai-studio-android-pystudio-e5917b15-cc59-4beb-a8ae-cc930f4c1cb8</string>
     <string name="default_web_client_id" translatable="false"></string>
+    <string name="shortcut_editor">Python Editor</string>
+    <string name="shortcut_learn">Continue Learning</string>
+    <string name="shortcut_planner">Open Planner</string>
+    <string name="shortcut_classroom">Classroom</string>
 </resources>

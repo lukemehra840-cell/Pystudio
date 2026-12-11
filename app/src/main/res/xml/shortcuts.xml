@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="open_python_editor"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_editor"
+        android:shortcutLongLabel="@string/shortcut_editor">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.pystudio.vqxkzm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_target" android:value="editor" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="continue_learning"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_learn"
+        android:shortcutLongLabel="@string/shortcut_learn">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.pystudio.vqxkzm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_target" android:value="learn" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_planner"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_planner"
+        android:shortcutLongLabel="@string/shortcut_planner">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.pystudio.vqxkzm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_target" android:value="planner" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_classroom"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_classroom"
+        android:shortcutLongLabel="@string/shortcut_classroom">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.pystudio.vqxkzm"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="shortcut_target" android:value="classroom" />
+        </intent>
+    </shortcut>
+</shortcuts>

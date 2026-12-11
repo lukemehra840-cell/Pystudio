@@ -6,6 +6,15 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.curriculum.AutomationTrigger
+import com.example.core.curriculum.CurriculumPackage
+import com.example.core.curriculum.DeterministicAutomationEngine
+import com.example.core.curriculum.DynamicCurriculumRepository
+import com.example.core.curriculum.ProgramConvertTarget
+import com.example.core.curriculum.TeacherProgramItem
+import com.example.core.curriculum.TeacherProgramRepository
+import com.example.core.productivity.ProductivityRepository
+import com.example.core.productivity.TimetableEntry
 import com.example.core.database.AcademyStatsEntity
 import com.example.core.database.LocalNotificationEntity
 import com.example.core.database.NotebookNoteEntity
@@ -112,6 +121,22 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     val localServer = LocalHttpServerManager()
     val sqlEngine = SqlStudioEngine(application)
     private val aiRepo = AiAssistantRepository()
+
+    // Phase 8 Dynamic Education OS Engines
+    val dynamicCurriculumRepo = DynamicCurriculumRepository(File(application.filesDir, "curriculum_os"))
+    val automationEngine = DeterministicAutomationEngine()
+    val programLibraryRepo = TeacherProgramRepository()
+    val productivityRepo = ProductivityRepository()
+
+    val curriculumPackages = dynamicCurriculumRepo.packages
+    val classroomCurriculumConfigs = dynamicCurriculumRepo.classroomConfigs
+    val curriculumBackups = dynamicCurriculumRepo.backups
+    val automationRules = automationEngine.rules
+    val automationAuditLog = automationEngine.auditLog
+    val teacherPrograms = programLibraryRepo.programs
+    val programTimeline = programLibraryRepo.timeline
+    val timetableEntries = productivityRepo.timetable
+    val personalTasks = productivityRepo.personalTasks
 
     private val cloudRepo: FirestoreClassroomRepository? by lazy {
         runCatching { FirestoreClassroomRepository(application) }.getOrNull()
@@ -1364,4 +1389,96 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     fun debugAction(action: DebugAction) = executionManager.debugController.resumeWith(action)
     fun addWatch(expr: String) = executionManager.debugController.addWatch(expr)
     fun removeWatch(expr: String) = executionManager.debugController.removeWatch(expr)
+
+    // --- Phase 8 Dynamic Curriculum, Automation, Program Library & Productivity Actions ---
+    fun toggleCourseEnabledForClassroom(classroomId: String, courseId: String, enabled: Boolean) {
+        dynamicCurriculumRepo.toggleCourseEnabled(classroomId, courseId, enabled)
+    }
+
+    fun importCurriculumPackage(pkg: CurriculumPackage, replaceAll: Boolean, classroomId: String) {
+        if (replaceAll) {
+            dynamicCurriculumRepo.replaceClassroomCurriculumWithBackup(classroomId, pkg)
+        } else {
+            dynamicCurriculumRepo.importPackage(pkg)
+        }
+        automationEngine.fireTrigger(AutomationTrigger.CURRICULUM_UPDATED, classroomId, pkg.packageId, pkg.title)
+    }
+
+    fun removeCurriculumPackage(packageId: String) {
+        dynamicCurriculumRepo.removeCustomPackage(packageId)
+    }
+
+    fun restoreDefaultCurriculum(classroomId: String) {
+        dynamicCurriculumRepo.restoreDefaultCurriculum(classroomId)
+    }
+
+    fun toggleAutomationRule(ruleId: String, enabled: Boolean) {
+        automationEngine.toggleRule(ruleId, enabled)
+    }
+
+    fun saveTeacherProgram(item: TeacherProgramItem) {
+        programLibraryRepo.saveProgram(item)
+    }
+
+    fun duplicateTeacherProgram(id: String) {
+        programLibraryRepo.duplicateProgram(id)
+    }
+
+    fun convertTeacherProgram(item: TeacherProgramItem, target: ProgramConvertTarget) {
+        val classroomId = selectedClassroom.value?.id ?: return
+        when (target) {
+            ProgramConvertTarget.HOMEWORK,
+            ProgramConvertTarget.CLASSWORK,
+            ProgramConvertTarget.CODING_TASK,
+            ProgramConvertTarget.EXAM_QUESTION,
+            ProgramConvertTarget.DEBUGGING_CHALLENGE,
+            ProgramConvertTarget.PROJECT_MILESTONE -> {
+                createAssignmentAsTeacher(
+                    classroomId = classroomId,
+                    title = "${target.label}: ${item.title}",
+                    instructions = "${item.objective}\n\nStarter:\n${item.starterCode}",
+                    type = target.name.lowercase(),
+                    maxMarks = 20
+                )
+            }
+            ProgramConvertTarget.PRACTICAL -> {
+                viewModelScope.launch {
+                    workspaceRepo.savePractical(
+                        PracticalRecordEntity(
+                            title = item.title,
+                            aim = item.objective.ifBlank { item.title },
+                            algorithm = item.algorithm,
+                            sourceCode = item.sourceCode,
+                            output = item.expectedOutput
+                        )
+                    )
+                }
+            }
+            else -> {
+                publishLessonAsTeacher(
+                    classroomId = classroomId,
+                    title = item.title,
+                    content = "${item.objective}\n\n```python\n${item.sourceCode}\n```",
+                    starterCode = item.starterCode
+                )
+            }
+        }
+        automationEngine.fireTrigger(AutomationTrigger.ASSIGNMENT_PUBLISHED, classroomId, item.id, item.title)
+    }
+
+    fun addPersonalTask(title: String, notes: String = "") = productivityRepo.addPersonalTask(title, notes)
+    fun togglePersonalTask(id: String) = productivityRepo.togglePersonalTask(id)
+    fun movePersonalTask(id: String, delta: Int) = productivityRepo.movePersonalTask(id, delta)
+    fun importTimetable(entries: List<TimetableEntry>) = productivityRepo.importTimetableEntries(entries)
+
+    fun runPythonSnippet(code: String) {
+        val workDir = _uiState.value.activeProject?.let { File(it.rootPath) } ?: fileManager.workspaceRoot
+        executionManager.runPythonCode(
+            code = code,
+            workingDir = workDir,
+            timeoutSeconds = preferences.value.executionTimeoutSec,
+            debugMode = false
+        )
+        openSecondary(SecondaryScreen.TERMINAL)
+    }
 }

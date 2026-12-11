@@ -397,3 +397,98 @@ fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassToke
         )
     }
 }
+
+@Immutable
+data class SemanticStatusColors(
+    val success: Color,
+    val successContainer: Color,
+    val onSuccess: Color,
+    val warning: Color,
+    val warningContainer: Color,
+    val onWarning: Color,
+    val error: Color,
+    val errorContainer: Color,
+    val onError: Color,
+    val info: Color,
+    val infoContainer: Color,
+    val onInfo: Color,
+    val draft: Color,
+    val published: Color,
+    val archived: Color,
+    val pending: Color
+)
+
+fun statusColorsFor(isDark: Boolean): SemanticStatusColors = if (isDark) {
+    SemanticStatusColors(
+        success = Color(0xFF30D158),
+        successContainer = Color(0xFF30D158).copy(alpha = 0.16f),
+        onSuccess = Color(0xFF04210D),
+        warning = Color(0xFFFF9F0A),
+        warningContainer = Color(0xFFFF9F0A).copy(alpha = 0.18f),
+        onWarning = Color(0xFF281700),
+        error = Color(0xFFFF453A),
+        errorContainer = Color(0xFFFF453A).copy(alpha = 0.18f),
+        onError = Color(0xFF2B0504),
+        info = Color(0xFF64D2FF),
+        infoContainer = Color(0xFF64D2FF).copy(alpha = 0.16f),
+        onInfo = Color(0xFF02212E),
+        draft = Color(0xFF98989F),
+        published = Color(0xFF30D158),
+        archived = Color(0xFF636366),
+        pending = Color(0xFFFFD60A)
+    )
+} else {
+    SemanticStatusColors(
+        success = Color(0xFF15803D),
+        successContainer = Color(0xFFDCFCE7),
+        onSuccess = Color.White,
+        warning = Color(0xFFB45309),
+        warningContainer = Color(0xFFFEF3C7),
+        onWarning = Color.White,
+        error = Color(0xFFDC2626),
+        errorContainer = Color(0xFFFEE2E2),
+        onError = Color.White,
+        info = Color(0xFF0369A1),
+        infoContainer = Color(0xFFE0F2FE),
+        onInfo = Color.White,
+        draft = Color(0xFF64748B),
+        published = Color(0xFF15803D),
+        archived = Color(0xFF94A3B8),
+        pending = Color(0xFFD97706)
+    )
+}
+
+@Immutable
+data class ElevationTokens(
+    val none: Dp = 0.dp,
+    val xs: Dp = 1.dp,
+    val sm: Dp = 3.dp,
+    val md: Dp = 6.dp,
+    val lg: Dp = 12.dp
+)
+
+@Immutable
+data class AnimationDurationTokens(
+    val fastMs: Int = 150,
+    val normalMs: Int = 250,
+    val slowMs: Int = 400
+) {
+    fun effective(ms: Int, reducedMotion: Boolean): Int = if (reducedMotion) 0 else ms
+}
+
+@Immutable
+data class IconSizeTokens(
+    val xs: Dp = 14.dp,
+    val sm: Dp = 18.dp,
+    val md: Dp = 22.dp,
+    val lg: Dp = 28.dp,
+    val xl: Dp = 40.dp
+)
+
+@Immutable
+data class TouchTargetTokens(
+    val minSize: Dp = 48.dp,
+    val buttonHeight: Dp = 48.dp,
+    val compactActionHeight: Dp = 40.dp,
+    val bottomBarHeight: Dp = 64.dp
+)

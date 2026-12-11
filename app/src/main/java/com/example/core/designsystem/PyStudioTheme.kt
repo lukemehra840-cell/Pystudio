@@ -25,6 +25,12 @@ val LocalGlassSettings = staticCompositionLocalOf { GlassVisualSettings() }
 val LocalAccentColor = staticCompositionLocalOf { AccentPreset.ICE_BLUE.color }
 val LocalSpacingTokens = staticCompositionLocalOf { SpacingTokens() }
 val LocalRadiusTokens = staticCompositionLocalOf { RadiusTokens() }
+val LocalStatusColors = staticCompositionLocalOf { statusColorsFor(true) }
+val LocalElevationTokens = staticCompositionLocalOf { ElevationTokens() }
+val LocalAnimationTokens = staticCompositionLocalOf { AnimationDurationTokens() }
+val LocalIconSizeTokens = staticCompositionLocalOf { IconSizeTokens() }
+val LocalTouchTargetTokens = staticCompositionLocalOf { TouchTargetTokens() }
+val LocalCodeTypography = staticCompositionLocalOf { PyStudioCodeTypography }
 
 @Composable
 fun PyStudioTheme(
@@ -110,7 +116,13 @@ fun PyStudioTheme(
         LocalGlassSettings provides glassSettings,
         LocalAccentColor provides accent,
         LocalSpacingTokens provides SpacingTokens(),
-        LocalRadiusTokens provides RadiusTokens()
+        LocalRadiusTokens provides RadiusTokens(),
+        LocalStatusColors provides statusColorsFor(resolvedMode.isDark),
+        LocalElevationTokens provides ElevationTokens(),
+        LocalAnimationTokens provides AnimationDurationTokens(),
+        LocalIconSizeTokens provides IconSizeTokens(),
+        LocalTouchTargetTokens provides TouchTargetTokens(),
+        LocalCodeTypography provides PyStudioCodeTypography
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

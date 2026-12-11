@@ -99,6 +99,7 @@ import com.example.feature.notifications.NotificationsInboxScreen
 import com.example.feature.onboarding.OnboardingScreen
 import com.example.feature.packages.PackageManagerScreen
 import com.example.feature.practicals.PracticalNotebookScreen
+import com.example.feature.productivity.ProductivityHubScreen
 import com.example.feature.profile.ProfileAccountScreen
 import com.example.feature.progress.ProgressDashboardScreen
 import com.example.feature.projects.NewProjectBottomSheet
@@ -110,6 +111,7 @@ import com.example.feature.settings.PermissionsScreen
 import com.example.feature.settings.SettingsScreen
 import com.example.feature.sql.SqlStudioScreen
 import com.example.feature.teacher.TeacherDashboardScreen
+import com.example.feature.teacher.TeacherWorkspaceShell
 import com.example.feature.terminal.TerminalScreen
 import java.io.File
 
@@ -162,6 +164,17 @@ fun PyStudioAppRoot(
     val myDoubts by vm.myDoubts.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val aiUiState by vm.aiUiState.collectAsStateWithLifecycle()
+
+    // Phase 8 Dynamic Education OS states
+    val curriculumPackages by vm.curriculumPackages.collectAsStateWithLifecycle()
+    val classroomCurriculumConfigs by vm.classroomCurriculumConfigs.collectAsStateWithLifecycle()
+    val curriculumBackups by vm.curriculumBackups.collectAsStateWithLifecycle()
+    val automationRules by vm.automationRules.collectAsStateWithLifecycle()
+    val automationAuditLog by vm.automationAuditLog.collectAsStateWithLifecycle()
+    val teacherPrograms by vm.teacherPrograms.collectAsStateWithLifecycle()
+    val programTimeline by vm.programTimeline.collectAsStateWithLifecycle()
+    val timetableEntries by vm.timetableEntries.collectAsStateWithLifecycle()
+    val personalTasks by vm.personalTasks.collectAsStateWithLifecycle()
 
     var pendingExportProject by remember { mutableStateOf<ProjectEntity?>(null) }
     var showGlobalNewProject by remember { mutableStateOf(false) }
@@ -244,6 +257,7 @@ fun PyStudioAppRoot(
             PaletteCommand("open_practicals", "Open Digital Practical Notebook", "Academics", "", Icons.Rounded.Assignment) { vm.openSecondary(SecondaryScreen.PRACTICALS) },
             PaletteCommand("open_resources", "Open Resource Library & Viva Q&A", "Academics", "", Icons.Rounded.LibraryBooks) { vm.openSecondary(SecondaryScreen.RESOURCES) },
             PaletteCommand("open_progress", "Open Progress Analytics", "Academics", "", Icons.Rounded.BarChart) { vm.openSecondary(SecondaryScreen.PROGRESS) },
+            PaletteCommand("open_productivity", "Open Academic Planner & Inbox", "Productivity", "", Icons.Rounded.Assignment) { vm.openSecondary(SecondaryScreen.PRODUCTIVITY_HUB) },
             PaletteCommand("open_servers", "Open Localhost Server Manager", "Tools", "", Icons.Rounded.Dns) { vm.openSecondary(SecondaryScreen.SERVERS) },
             PaletteCommand("open_api_client", "Open REST API Client", "Tools", "", Icons.Rounded.Http) { vm.openSecondary(SecondaryScreen.API_CLIENT) },
             PaletteCommand("open_academy", "Open Coding Academy", "Learning", "", Icons.Rounded.School) { vm.navigateTo(PrimaryDestination.LEARN) },
@@ -322,7 +336,7 @@ fun PyStudioAppRoot(
                         LiquidGlassBackdrop()
 
                         Row(modifier = Modifier.fillMaxSize()) {
-                            if (useRail && uiState.secondaryScreen == SecondaryScreen.NONE) {
+                            if (useRail && uiState.secondaryScreen == SecondaryScreen.NONE && cloudAuth.appRole == AppRole.STUDENT) {
                                 LiquidGlassNavigationRail(
                                     selectedDestination = uiState.selectedDestination,
                                     hapticEnabled = prefs.hapticFeedback,
@@ -527,6 +541,25 @@ fun PyStudioAppRoot(
                                         onBack = { vm.closeSecondary() }
                                     )
 
+                                    SecondaryScreen.PRODUCTIVITY_HUB -> {
+                                        val inbox = remember(classroomAssignments, mySubmissions) {
+                                            vm.productivityRepo.buildSmartInbox(classroomAssignments, mySubmissions)
+                                        }
+                                        ProductivityHubScreen(
+                                            isTeacher = cloudAuth.isTeacher,
+                                            classroomId = selectedClassroom?.id ?: "default",
+                                            inboxItems = inbox,
+                                            timetable = timetableEntries,
+                                            personalTasks = personalTasks,
+                                            onAddPersonalTask = vm::addPersonalTask,
+                                            onTogglePersonalTask = vm::togglePersonalTask,
+                                            onMovePersonalTask = vm::movePersonalTask,
+                                            onImportTimetable = vm::importTimetable,
+                                            onOpenInboxItem = { vm.navigateTo(PrimaryDestination.CLASSROOM); vm.closeSecondary() },
+                                            onBack = { vm.closeSecondary() }
+                                        )
+                                    }
+
                                     SecondaryScreen.SETTINGS -> SettingsScreen(
                                         preferences = prefs,
                                         onSelectTheme = vm::setThemeMode,
@@ -555,30 +588,67 @@ fun PyStudioAppRoot(
                                     SecondaryScreen.NONE -> {
                                         when (uiState.selectedDestination) {
                                             PrimaryDestination.HOME -> when (cloudAuth.appRole) {
-                                                AppRole.ADMIN, AppRole.TEACHER -> TeacherDashboardScreen(
-                                                    teacherName = cloudAuth.displayName,
-                                                    classrooms = classrooms,
-                                                    selectedClassroom = selectedClassroom,
-                                                    assignments = classroomAssignments,
-                                                    submissions = classroomSubmissions,
-                                                    students = adminUsers,
-                                                    onSelectClassroom = vm::selectClassroom,
-                                                    onCreateAssignment = vm::createAssignmentAsTeacher,
-                                                    onPublishLesson = vm::publishLessonAsTeacher,
-                                                    onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
-                                                    onGradeSubmission = vm::gradeSubmission,
-                                                    onToggleStudentStatus = vm::updateUserAccountStatus,
-                                                    onUpdateStudentProfile = vm::updateStudentByTeacher,
-                                                    onEnrollStudentInClass = vm::enrollStudentInClassroom,
-                                                    onSaveAttendance = vm::saveAttendance,
-                                                    onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
-                                                    onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
-                                                    onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
-                                                    onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
-                                                    onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
-                                                    onTestStudentCode = { name, code -> vm.createNewFileInActiveProject(name, code) },
-                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
-                                                )
+                                                AppRole.ADMIN, AppRole.TEACHER -> {
+                                                    val activeCid = selectedClassroom?.id ?: "default"
+                                                    val teacherInbox = remember(classroomAssignments, classroomSubmissions) {
+                                                        vm.productivityRepo.buildSmartInbox(classroomAssignments, classroomSubmissions)
+                                                    }
+                                                    TeacherWorkspaceShell(
+                                                        teacherName = cloudAuth.displayName,
+                                                        classrooms = classrooms,
+                                                        selectedClassroom = selectedClassroom,
+                                                        assignments = classroomAssignments,
+                                                        submissions = classroomSubmissions,
+                                                        students = adminUsers,
+                                                        unreadNotifications = unreadNotifCount,
+                                                        packages = curriculumPackages,
+                                                        activeCourses = vm.dynamicCurriculumRepo.activeCoursesForClassroom(activeCid),
+                                                        curriculumConfig = classroomCurriculumConfigs[activeCid],
+                                                        curriculumBackups = curriculumBackups,
+                                                        automationRules = automationRules,
+                                                        automationAuditLog = automationAuditLog,
+                                                        programs = teacherPrograms,
+                                                        programTimeline = programTimeline,
+                                                        inboxItems = teacherInbox,
+                                                        timetable = timetableEntries,
+                                                        personalTasks = personalTasks,
+                                                        onSelectClassroom = vm::selectClassroom,
+                                                        onCreateAssignment = vm::createAssignmentAsTeacher,
+                                                        onPublishLesson = vm::publishLessonAsTeacher,
+                                                        onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
+                                                        onGradeSubmission = vm::gradeSubmission,
+                                                        onToggleStudentStatus = vm::updateUserAccountStatus,
+                                                        onUpdateStudentProfile = vm::updateStudentByTeacher,
+                                                        onEnrollStudentInClass = vm::enrollStudentInClassroom,
+                                                        onSaveAttendance = vm::saveAttendance,
+                                                        onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
+                                                        onToggleCourse = { courseId, enabled ->
+                                                            vm.toggleCourseEnabledForClassroom(activeCid, courseId, enabled)
+                                                        },
+                                                        onImportPackage = { pkg, replaceAll ->
+                                                            vm.importCurriculumPackage(pkg, replaceAll, activeCid)
+                                                        },
+                                                        onRemovePackage = vm::removeCurriculumPackage,
+                                                        onRestoreDefaultCurriculum = { vm.restoreDefaultCurriculum(activeCid) },
+                                                        onToggleAutomationRule = vm::toggleAutomationRule,
+                                                        onSaveProgram = vm::saveTeacherProgram,
+                                                        onDuplicateProgram = vm::duplicateTeacherProgram,
+                                                        onConvertProgram = vm::convertTeacherProgram,
+                                                        onAddPersonalTask = vm::addPersonalTask,
+                                                        onTogglePersonalTask = vm::togglePersonalTask,
+                                                        onMovePersonalTask = vm::movePersonalTask,
+                                                        onImportTimetable = vm::importTimetable,
+                                                        onRunPythonCode = vm::runPythonSnippet,
+                                                        onOpenInEditor = { name, code -> vm.createNewFileInActiveProject(name, code) },
+                                                        onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
+                                                        onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
+                                                        onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
+                                                        onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
+                                                        onOpenResources = { vm.openSecondary(SecondaryScreen.RESOURCES) },
+                                                        onOpenNotifications = { vm.openSecondary(SecondaryScreen.NOTIFICATIONS) },
+                                                        onOpenSettings = { vm.openSecondary(SecondaryScreen.SETTINGS) }
+                                                    )
+                                                }
                                                 AppRole.STUDENT -> HomeDashboardScreen(
                                                     userName = cloudAuth.displayName,
                                                     academicTrack = prefs.academicTrack,
@@ -796,9 +866,9 @@ fun PyStudioAppRoot(
                             }
                         }
 
-                        // Floating Liquid Glass 4.0 Capsule Bottom Navigation Bar (5 Tabs)
+                        // Floating Liquid Glass 4.0 Capsule Bottom Navigation Bar (5 Tabs, Student only — Teachers use Sidebar OS)
                         AnimatedVisibility(
-                            visible = !useRail && !imeVisible && uiState.secondaryScreen == SecondaryScreen.NONE,
+                            visible = !useRail && !imeVisible && uiState.secondaryScreen == SecondaryScreen.NONE && cloudAuth.appRole == AppRole.STUDENT,
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                             modifier = Modifier.align(Alignment.BottomCenter)

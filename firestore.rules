@@ -466,5 +466,28 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(doubtId) &&
         (existing().studentUid == request.auth.uid || isTeacher());
     }
+
+    // --- 7. Dynamic Curriculum Packages (Phase 8) ---
+    match /curriculum_packages/{packageId} {
+      allow get, list: if isSignedIn() && isValidId(packageId) &&
+        (resource.data.status == 'PUBLISHED' || isTeacher());
+      allow create, update: if isTeacher() && isValidId(packageId) &&
+        incoming().authorUid == request.auth.uid;
+      allow delete: if isTeacher() && isValidId(packageId) &&
+        existing().authorUid == request.auth.uid;
+    }
+
+    // --- 8. Protected Program Solutions (Task 108: never exposed before release) ---
+    match /program_solutions/{programId} {
+      allow get: if isSignedIn() && isValidId(programId) &&
+        (isTeacher() || (resource.data.released == true && isClassroomMember(resource.data.classroomId)));
+      allow list: if isTeacher();
+      allow create, update, delete: if isTeacher() && isValidId(programId);
+    }
+
+    // --- 9. Classroom Automation Rules (Task 110: teacher-scoped) ---
+    match /automation_rules/{ruleId} {
+      allow get, list, create, update, delete: if isTeacher() && isValidId(ruleId);
+    }
   }
 }

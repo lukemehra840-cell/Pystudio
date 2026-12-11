@@ -163,7 +163,8 @@ enum class SecondaryScreen {
     PACKAGES,
     PDF_VIEWER,
     PERMISSIONS,
-    SETTINGS
+    SETTINGS,
+    PRODUCTIVITY_HUB
 }
 
 /**
