@@ -1,10 +1,14 @@
 package com.example.feature.home
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,426 +21,445 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Http
-import androidx.compose.material.icons.rounded.KeyboardCommandKey
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.NoteAdd
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.database.AcademyStatsEntity
 import com.example.core.database.ProjectEntity
 import com.example.core.database.RecentFileEntity
 import com.example.core.database.RunHistoryEntity
 import com.example.core.designsystem.JetBrainsMonoFontFamily
 import com.example.core.designsystem.LocalAccentColor
+import com.example.core.designsystem.LocalGlassSettings
 import com.example.core.designsystem.LocalGlassTokens
-import com.example.core.designsystem.LocalSyntaxColors
-import com.example.core.glass.LiquidGlassPill
-import com.example.core.glass.LiquidGlassSurface
+import com.example.core.glass.LiquidGlassCard
+import java.util.Calendar
 
+/**
+ * Redesigned Apple Music-inspired editorial Home screen for PyStudio 2.0.
+ * Features Pure Black AMOLED / Pure White canvas, large editorial headings,
+ * 4 medium-to-large illustrated action cards, quick tools strip, continue last project,
+ * recent files, classroom status, and real progress summary.
+ */
 @Composable
 fun HomeDashboardScreen(
+    userName: String,
+    academicTrack: String,
+    unreadNotifications: Int,
     projects: List<ProjectEntity>,
     activeProject: ProjectEntity?,
     recentFiles: List<RecentFileEntity>,
     recentRuns: List<RunHistoryEntity>,
+    academyStats: AcademyStatsEntity,
     completedLessonsCount: Int,
     totalLessonsCount: Int,
-    stdlibModuleCount: Int,
+    enrolledClassroomCount: Int,
     onContinueProject: (ProjectEntity) -> Unit,
     onRunProject: (ProjectEntity) -> Unit,
-    onQuickRunSnippet: (String) -> Unit,
     onOpenRecentFile: (RecentFileEntity) -> Unit,
     onNewProjectClick: () -> Unit,
-    onNewFileClick: () -> Unit,
-    onImportZipClick: () -> Unit,
+    onOpenWorkspace: () -> Unit,
+    onOpenEditor: () -> Unit,
+    onOpenTerminal: () -> Unit,
+    onOpenSqlStudio: () -> Unit,
     onOpenLearning: () -> Unit,
-    onOpenNotebook: () -> Unit,
+    onOpenClassroom: () -> Unit,
+    onOpenPracticals: () -> Unit,
+    onOpenResources: () -> Unit,
+    onOpenProgress: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenServers: () -> Unit,
     onOpenApiClient: () -> Unit,
+    onOpenAiAssistant: () -> Unit,
     onOpenCommandPalette: () -> Unit,
-    onOpenPackages: () -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalGlassTokens.current
-    val syntax = LocalSyntaxColors.current
     val accent = LocalAccentColor.current
-    var quickCode by remember { mutableStateOf("import math\nprint('Hello, World!')\nprint('sqrt(144) =', math.sqrt(144))") }
 
-    Box(
-        contentAlignment = Alignment.TopCenter,
-        modifier = modifier.fillMaxSize()
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            else -> "Good evening"
+        }
+    }
+
+    val trackBadge = when (academicTrack) {
+        "CLASS_XI" -> "Class XI Computer Science"
+        "CLASS_XII" -> "Class XII Computer Science"
+        else -> "Independent Developer"
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("home_dashboard_screen")
     ) {
-        LazyColumn(
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 760.dp)
-                .testTag("home_dashboard_list")
-        ) {
-            // Minimal Glass Top Header
-            item {
+        // Editorial Top Header
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("home_drawer_button")) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open navigation drawer", tint = tokens.strongText)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        IconButton(
+                            onClick = onOpenDrawer,
+                            modifier = Modifier.size(48.dp).testTag("home_drawer_button")
+                        ) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Open sidebar", tint = tokens.strongText)
                         }
                         Image(
                             painter = painterResource(id = R.drawable.pystudio_user_logo),
-                            contentDescription = stringResource(R.string.desc_app_logo),
+                            contentDescription = "PyStudio logo",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(34.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .border(0.75.dp, tokens.borderTop, RoundedCornerShape(10.dp))
                         )
-                        Column {
-                            Text("PyStudio", style = MaterialTheme.typography.headlineSmall, color = tokens.strongText)
-                            Text("Python 3.12 • Universal Web Studio", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
-                        }
+                        Text("PyStudio", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LiquidGlassPill(
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
                             onClick = onOpenCommandPalette,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .testTag("home_command_palette_button")
+                            modifier = Modifier.size(48.dp).testTag("home_search_button")
                         ) {
-                            Icon(Icons.Rounded.KeyboardCommandKey, contentDescription = "Command Palette", tint = accent, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Search, contentDescription = "Search & Command Palette", tint = tokens.strongText)
                         }
-                        LiquidGlassPill(
-                            onClick = onOpenSettings,
-                            modifier = Modifier
-                                .size(42.dp)
-                                .testTag("home_settings_button")
+                        Box {
+                            IconButton(
+                                onClick = onOpenNotifications,
+                                modifier = Modifier.size(48.dp).testTag("home_notifications_button")
+                            ) {
+                                Icon(Icons.Rounded.Notifications, contentDescription = "Notifications", tint = tokens.strongText)
+                            }
+                            if (unreadNotifications > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 10.dp, end = 10.dp)
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFF375F))
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onOpenProfile,
+                            modifier = Modifier.size(48.dp).testTag("home_profile_button")
                         ) {
-                            Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.strongText, modifier = Modifier.size(19.dp))
+                            Icon(Icons.Rounded.AccountCircle, contentDescription = "Profile & Account", tint = accent)
                         }
                     }
                 }
-            }
 
-            // Continue Active Project Hero Capsule
-            if (activeProject != null) {
-                item {
-                    LiquidGlassSurface(
-                        cornerRadius = 20.dp,
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "$greeting, ${userName.substringBefore(" ").ifBlank { "Developer" }}",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = tokens.strongText
+                    )
+                    Text(
+                        text = "$trackBadge • Offline Python 3.12 & Web Studio",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = tokens.subtleText
+                    )
+                }
+            }
+        }
+
+        // 4 Medium-to-Large Illustrated Primary Action Cards (2×2 grid)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    EditorialActionCard(
+                        title = "New Project",
+                        subtitle = "Python, Web, or SQLite template",
+                        imageRes = R.drawable.img_card_new_project_1796972870012,
+                        icon = Icons.Rounded.CreateNewFolder,
+                        testTag = "home_card_new_project",
+                        onClick = onNewProjectClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    EditorialActionCard(
+                        title = "Start Learning",
+                        subtitle = "$totalLessonsCount interactive lessons",
+                        imageRes = R.drawable.img_card_academy_1796972868813,
+                        icon = Icons.Rounded.School,
+                        testTag = "home_card_start_learning",
+                        onClick = onOpenLearning,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    EditorialActionCard(
+                        title = "Open Workspace",
+                        subtitle = "${projects.size} local projects",
+                        imageRes = R.drawable.img_card_workspace_1796972890079,
+                        icon = Icons.Rounded.FolderOpen,
+                        testTag = "home_card_workspace",
+                        onClick = onOpenWorkspace,
+                        modifier = Modifier.weight(1f)
+                    )
+                    EditorialActionCard(
+                        title = "Continue Learning",
+                        subtitle = "$completedLessonsCount completed • ${academyStats.xp} XP",
+                        imageRes = R.drawable.img_onboarding_studio_1796972863777,
+                        icon = Icons.Rounded.PlayArrow,
+                        testTag = "home_card_continue_learning",
+                        onClick = onOpenLearning,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Quick Tools Shelf
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Quick Tools", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    QuickToolPill("Python Editor", Icons.Rounded.Code, "quick_tool_editor", onOpenEditor)
+                    QuickToolPill("SQL Studio", Icons.Rounded.Storage, "quick_tool_sql", onOpenSqlStudio)
+                    QuickToolPill("Terminal", Icons.Rounded.Terminal, "quick_tool_terminal", onOpenTerminal)
+                    QuickToolPill("Browser 2.0", Icons.Rounded.Language, "quick_tool_browser", onOpenBrowser)
+                    QuickToolPill("Localhost", Icons.Rounded.Dns, "quick_tool_servers", onOpenServers)
+                    QuickToolPill("API Client", Icons.Rounded.Http, "quick_tool_api", onOpenApiClient)
+                    QuickToolPill("Practicals", Icons.Rounded.Assignment, "quick_tool_practicals", onOpenPracticals)
+                    QuickToolPill("Resources", Icons.Rounded.LibraryBooks, "quick_tool_resources", onOpenResources)
+                    QuickToolPill("AI Helper", Icons.Rounded.AutoAwesome, "quick_tool_ai", onOpenAiAssistant)
+                }
+            }
+        }
+
+        // Continue Last Project
+        if (activeProject != null) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Continue Coding", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                    LiquidGlassCard(
                         elevated = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("continue_project_card")
+                            .clickable { onContinueProject(activeProject) }
+                            .testTag("home_continue_project_card")
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(syntax.terminalSuccess))
-                                    Text("ACTIVE WORKSPACE", style = MaterialTheme.typography.labelSmall, color = accent)
-                                }
-                                Text(activeProject.entryFile, style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(activeProject.template.uppercase(), style = MaterialTheme.typography.labelSmall, color = accent)
+                                Text(activeProject.name, style = MaterialTheme.typography.headlineSmall, color = tokens.strongText)
+                                Text(
+                                    "Entry: ${activeProject.entryFile}",
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 12.sp,
+                                    color = tokens.subtleText
+                                )
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = activeProject.name,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = tokens.strongText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = activeProject.template,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = tokens.subtleText
-                            )
-                            Spacer(Modifier.height(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LiquidGlassPill(
-                                    onClick = { onContinueProject(activeProject) },
-                                    highlighted = true,
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .height(40.dp)
-                                        .testTag("continue_editor_button")
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(accent)
+                                        .clickable { onRunProject(activeProject) }
+                                        .testTag("home_run_active_project")
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Code, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
-                                        Text("Open Editor", style = MaterialTheme.typography.labelLarge, color = accent)
-                                    }
-                                }
-                                LiquidGlassPill(
-                                    onClick = { onRunProject(activeProject) },
-                                    modifier = Modifier
-                                        .height(40.dp)
-                                        .testTag("continue_run_button")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = tokens.strongText, modifier = Modifier.size(18.dp))
-                                        Text("Run", style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
-                                    }
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Run project", tint = Color.White)
                                 }
                             }
                         }
                     }
                 }
             }
+        }
 
-            // Compact Action Pills Row
-            item {
-                Row(
+        // Learning Progress & Classroom Activity Row
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Learning & Classroom", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                val progressFraction = if (totalLessonsCount > 0) {
+                    (completedLessonsCount.toFloat() / totalLessonsCount.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+
+                LiquidGlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .clickable(onClick = onOpenProgress)
+                        .testTag("home_progress_summary_card")
                 ) {
-                    CompactActionChip(Icons.Rounded.CreateNewFolder, "New Project", onNewProjectClick, Modifier.testTag("quick_new_project"))
-                    CompactActionChip(Icons.Rounded.NoteAdd, "New File", onNewFileClick, Modifier.testTag("quick_new_file"))
-                    CompactActionChip(Icons.Rounded.Language, "Web Preview", onOpenBrowser, Modifier.testTag("quick_web_preview"))
-                    CompactActionChip(Icons.Rounded.Dns, "Live Server", onOpenServers, Modifier.testTag("quick_live_server"))
-                    CompactActionChip(Icons.Rounded.Http, "API Client", onOpenApiClient, Modifier.testTag("quick_api_client"))
-                    CompactActionChip(Icons.Rounded.School, "Academy", onOpenLearning, Modifier.testTag("quick_academy"))
-                    CompactActionChip(Icons.Rounded.MenuBook, "Notebook", onOpenNotebook, Modifier.testTag("quick_notebook"))
-                    CompactActionChip(Icons.Rounded.FolderZip, "Import ZIP", onImportZipClick, Modifier.testTag("quick_import_zip"))
-                }
-            }
-
-            // Quick Python Execute Scratchpad
-            item {
-                LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.Terminal, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                                Text("Quick Python Run", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.BarChart, contentDescription = null, tint = accent)
+                                Text("Real Progress", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                             }
-                            LiquidGlassPill(
-                                onClick = { onQuickRunSnippet(quickCode) },
-                                highlighted = true,
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .testTag("quick_run_execute")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Execute snippet", tint = accent, modifier = Modifier.size(15.dp))
-                                    Text("Execute", style = MaterialTheme.typography.labelMedium, color = accent)
-                                }
-                            }
+                            Text("${(progressFraction * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, color = accent)
                         }
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = quickCode,
-                            onValueChange = { quickCode = it },
-                            textStyle = TextStyle(fontFamily = JetBrainsMonoFontFamily, fontSize = 12.sp, color = tokens.strongText),
-                            minLines = 2,
-                            maxLines = 4,
+                        LinearProgressIndicator(
+                            progress = { progressFraction },
+                            color = accent,
+                            trackColor = tokens.dividerColor,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("quick_run_input")
+                                .height(8.dp)
+                                .clip(CircleShape)
+                        )
+                        Text(
+                            text = "$completedLessonsCount of $totalLessonsCount lessons completed • ${academyStats.todayXp}/${academyStats.dailyGoalXp} daily XP • ${recentRuns.size} runs logged",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.subtleText
                         )
                     }
                 }
-            }
 
-            // Compact Status & Learning Progress Row
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenClassroom)
+                        .testTag("home_classroom_activity_card")
                 ) {
-                    LiquidGlassSurface(
-                        cornerRadius = 16.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onOpenPackages() }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("RUNTIME", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
-                            Spacer(Modifier.height(4.dp))
-                            Text("CPython 3.12", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                            Text("$stdlibModuleCount offline modules", style = MaterialTheme.typography.bodySmall, color = accent)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(accent.copy(alpha = 0.14f))
+                        ) {
+                            Icon(Icons.Rounded.Groups, contentDescription = null, tint = accent)
                         }
-                    }
-                    LiquidGlassSurface(
-                        cornerRadius = 16.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onOpenLearning() }
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("ACADEMY", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
-                            Spacer(Modifier.height(4.dp))
-                            Text("$completedLessonsCount / $totalLessonsCount lessons", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                            Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(
-                                progress = {
-                                    if (totalLessonsCount > 0) completedLessonsCount.toFloat() / totalLessonsCount else 0f
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Classroom Hub", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                            Text(
+                                text = if (enrolledClassroomCount > 0) {
+                                    "$enrolledClassroomCount active classroom(s) • View lessons, assignments & doubts"
+                                } else {
+                                    "Join with a teacher code or explore Class XI & XII CS offline"
                                 },
-                                color = accent,
-                                trackColor = tokens.dividerColor,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(CircleShape)
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.subtleText
                             )
                         }
                     }
                 }
             }
+        }
 
-            // Pinned & Recent Projects
-            if (projects.isNotEmpty()) {
-                item {
-                    Text("Workspaces", style = MaterialTheme.typography.titleMedium, color = tokens.strongText, modifier = Modifier.padding(top = 4.dp))
-                }
-                items(projects.take(6), key = { it.id }) { proj ->
-                    LiquidGlassSurface(
-                        cornerRadius = 14.dp,
-                        shadowElevation = 2.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onContinueProject(proj) }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    if (proj.isPinned) {
-                                        Icon(Icons.Rounded.PushPin, contentDescription = "Pinned", tint = accent, modifier = Modifier.size(13.dp))
+        // Recently Opened Files Shelf
+        if (recentFiles.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Recent Files", style = MaterialTheme.typography.headlineMedium, color = tokens.strongText)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(recentFiles.take(8), key = { it.filePath }) { rf ->
+                            LiquidGlassCard(
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier
+                                    .width(172.dp)
+                                    .clickable { onOpenRecentFile(rf) }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Description, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                                    Column {
+                                        Text(
+                                            text = rf.fileName,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = tokens.strongText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text("Tap to edit", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
                                     }
-                                    Text(proj.name, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
                                 }
-                                Text("${proj.template} • ${proj.entryFile}", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
-                            }
-                            IconButton(onClick = { onRunProject(proj) }) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Run ${proj.name}", tint = accent)
                             }
                         }
-                    }
-                }
-            }
-
-            // Recent Files
-            if (recentFiles.isNotEmpty()) {
-                item {
-                    Text("Recent Files", style = MaterialTheme.typography.titleMedium, color = tokens.strongText, modifier = Modifier.padding(top = 4.dp))
-                }
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        recentFiles.take(8).forEach { rf ->
-                            LiquidGlassPill(onClick = { onOpenRecentFile(rf) }, modifier = Modifier.height(36.dp)) {
-                                Text(
-                                    text = rf.fileName,
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 12.sp,
-                                    color = tokens.strongText,
-                                    modifier = Modifier.padding(horizontal = 12.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recent Execution Activity
-            if (recentRuns.isNotEmpty()) {
-                item {
-                    Text("Recent Activity", style = MaterialTheme.typography.titleMedium, color = tokens.strongText, modifier = Modifier.padding(top = 4.dp))
-                }
-                items(recentRuns.take(4), key = { it.id }) { run ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tokens.surfaceGlass)
-                            .border(0.5.dp, tokens.dividerColor, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("${run.projectName} / ${run.fileName}", fontFamily = JetBrainsMonoFontFamily, fontSize = 12.sp, color = tokens.strongText)
-                        Text(
-                            text = if (run.exitCode == 0) "OK • ${run.durationMs}ms" else "ERR ${run.exitCode}",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 11.sp,
-                            color = if (run.exitCode == 0) syntax.terminalSuccess else syntax.terminalError
-                        )
                     }
                 }
             }
@@ -445,25 +468,109 @@ fun HomeDashboardScreen(
 }
 
 @Composable
-private fun CompactActionChip(
+private fun EditorialActionCard(
+    title: String,
+    subtitle: String,
+    imageRes: Int,
     icon: ImageVector,
-    label: String,
+    testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalGlassTokens.current
-    val accent = LocalAccentColor.current
-    LiquidGlassPill(
-        onClick = onClick,
-        modifier = modifier.height(40.dp)
+    val settings = LocalGlassSettings.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !settings.reducedMotion) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
+        label = "cardScale"
+    )
+
+    Box(
+        modifier = modifier
+            .height(164.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(22.dp))
+            .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(22.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .testTag(testTag)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.14f),
+                            Color.Black.copy(alpha = 0.48f),
+                            Color.Black.copy(alpha = 0.86f)
+                        )
+                    )
+                )
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(12.dp)
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black.copy(alpha = 0.45f))
         ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
         }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(14.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.82f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickToolPill(
+    label: String,
+    icon: ImageVector,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val tokens = LocalGlassTokens.current
+    val accent = LocalAccentColor.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(tokens.surfaceGlass)
+            .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .testTag(testTag)
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
     }
 }

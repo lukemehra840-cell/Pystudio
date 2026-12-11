@@ -56,11 +56,14 @@ interface LessonProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProgress(progress: LessonProgressEntity)
+
+    @Query("UPDATE lesson_progress SET syncedToCloud = 1 WHERE lessonId = :lessonId")
+    suspend fun markSynced(lessonId: String)
 }
 
 @Dao
 interface RunHistoryDao {
-    @Query("SELECT * FROM run_history ORDER BY timestamp DESC LIMIT 20")
+    @Query("SELECT * FROM run_history ORDER BY timestamp DESC LIMIT 25")
     fun observeRecentRuns(): Flow<List<RunHistoryEntity>>
 
     @Insert
@@ -94,6 +97,66 @@ interface AcademyStatsDao {
     suspend fun upsertStats(stats: AcademyStatsEntity)
 }
 
+@Dao
+interface PracticalRecordDao {
+    @Query("SELECT * FROM practical_records ORDER BY classLevel ASC, programNumber ASC, updatedAt DESC")
+    fun observeAllPracticals(): Flow<List<PracticalRecordEntity>>
+
+    @Query("SELECT COUNT(*) FROM practical_records")
+    suspend fun countPracticals(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPractical(record: PracticalRecordEntity): Long
+
+    @Query("DELETE FROM practical_records WHERE id = :id")
+    suspend fun deletePractical(id: Long)
+}
+
+@Dao
+interface LocalNotificationDao {
+    @Query("SELECT * FROM local_notifications ORDER BY createdAt DESC")
+    fun observeAllNotifications(): Flow<List<LocalNotificationEntity>>
+
+    @Query("SELECT COUNT(*) FROM local_notifications")
+    suspend fun countNotifications(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNotification(notification: LocalNotificationEntity)
+
+    @Query("UPDATE local_notifications SET read = 1 WHERE id = :id")
+    suspend fun markRead(id: String)
+
+    @Query("UPDATE local_notifications SET read = 1")
+    suspend fun markAllRead()
+
+    @Query("DELETE FROM local_notifications WHERE id = :id")
+    suspend fun deleteNotification(id: String)
+}
+
+@Dao
+interface SqlHistoryDao {
+    @Query("SELECT * FROM sql_history ORDER BY timestamp DESC LIMIT 40")
+    fun observeHistory(): Flow<List<SqlHistoryEntity>>
+
+    @Insert
+    suspend fun insertHistory(entry: SqlHistoryEntity)
+
+    @Query("DELETE FROM sql_history")
+    suspend fun clearHistory()
+}
+
+@Dao
+interface ResourceBookmarkDao {
+    @Query("SELECT * FROM resource_bookmarks ORDER BY savedAt DESC")
+    fun observeBookmarks(): Flow<List<ResourceBookmarkEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBookmark(bookmark: ResourceBookmarkEntity)
+
+    @Query("DELETE FROM resource_bookmarks WHERE resourceId = :resourceId")
+    suspend fun removeBookmark(resourceId: String)
+}
+
 @Database(
     entities = [
         ProjectEntity::class,
@@ -101,9 +164,13 @@ interface AcademyStatsDao {
         LessonProgressEntity::class,
         RunHistoryEntity::class,
         NotebookNoteEntity::class,
-        AcademyStatsEntity::class
+        AcademyStatsEntity::class,
+        PracticalRecordEntity::class,
+        LocalNotificationEntity::class,
+        SqlHistoryEntity::class,
+        ResourceBookmarkEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PyStudioDatabase : RoomDatabase() {
@@ -113,6 +180,10 @@ abstract class PyStudioDatabase : RoomDatabase() {
     abstract fun runHistoryDao(): RunHistoryDao
     abstract fun notebookNoteDao(): NotebookNoteDao
     abstract fun academyStatsDao(): AcademyStatsDao
+    abstract fun practicalRecordDao(): PracticalRecordDao
+    abstract fun localNotificationDao(): LocalNotificationDao
+    abstract fun sqlHistoryDao(): SqlHistoryDao
+    abstract fun resourceBookmarkDao(): ResourceBookmarkDao
 
     companion object {
         @Volatile
@@ -139,6 +210,10 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
     val recentRuns: Flow<List<RunHistoryEntity>> = db.runHistoryDao().observeRecentRuns()
     val notebookNotes: Flow<List<NotebookNoteEntity>> = db.notebookNoteDao().observeAllNotes()
     val academyStats: Flow<AcademyStatsEntity?> = db.academyStatsDao().observeStats()
+    val practicals: Flow<List<PracticalRecordEntity>> = db.practicalRecordDao().observeAllPracticals()
+    val notifications: Flow<List<LocalNotificationEntity>> = db.localNotificationDao().observeAllNotifications()
+    val sqlHistory: Flow<List<SqlHistoryEntity>> = db.sqlHistoryDao().observeHistory()
+    val resourceBookmarks: Flow<List<ResourceBookmarkEntity>> = db.resourceBookmarkDao().observeBookmarks()
 
     suspend fun countProjects(): Int = db.projectDao().countProjects()
     suspend fun insertProject(project: ProjectEntity): Long = db.projectDao().insertProject(project)
@@ -154,13 +229,22 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
 
     suspend fun removeRecentFile(path: String) = db.recentFileDao().removeRecentFile(path)
 
-    suspend fun markLessonCompleted(lessonId: String, code: String, xpReward: Int = 25) {
+    suspend fun markLessonCompleted(
+        lessonId: String,
+        code: String,
+        xpReward: Int = 25,
+        courseId: String = "python",
+        score: Int = 100
+    ) {
         db.lessonProgressDao().upsertProgress(
             LessonProgressEntity(
                 lessonId = lessonId,
                 completed = true,
                 completedAt = System.currentTimeMillis(),
-                savedCode = code
+                savedCode = code,
+                score = score,
+                courseId = courseId,
+                syncedToCloud = false
             )
         )
         val today = System.currentTimeMillis() / 86_400_000L
@@ -180,6 +264,8 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
             )
         )
     }
+
+    suspend fun markLessonSynced(lessonId: String) = db.lessonProgressDao().markSynced(lessonId)
 
     suspend fun updateAcademyPrefs(gamificationEnabled: Boolean? = null, explanationLanguage: String? = null) {
         val cur = db.academyStatsDao().getStats() ?: AcademyStatsEntity()
@@ -204,11 +290,48 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
             )
             db.notebookNoteDao().upsertNote(
                 NotebookNoteEntity(
-                    title = "CSS Liquid Glass Card Recipe",
-                    content = "Combine translucent rgba fill, backdrop-filter blur, and subtle top specular border.",
-                    codeSnippet = ".glass {\n  background: rgba(255, 255, 255, 0.14);\n  backdrop-filter: blur(20px);\n  border: 1px solid rgba(255, 255, 255, 0.25);\n  border-radius: 18px;\n}",
-                    language = "CSS",
+                    title = "Class XII Stack Operations (LIFO)",
+                    content = "Push with list.append() and pop with list.pop() after checking empty stack.",
+                    codeSnippet = "stack = []\nstack.append(10)\nstack.append(20)\nprint('Popped:', stack.pop())",
+                    language = "Python",
                     category = "Flashcard"
+                )
+            )
+        }
+        if (db.practicalRecordDao().countPracticals() == 0) {
+            db.practicalRecordDao().upsertPractical(
+                PracticalRecordEntity(
+                    programNumber = 1,
+                    title = "Check Prime Number & Print Factors",
+                    classLevel = "CLASS_XI",
+                    aim = "Write a Python program to check whether a given integer is prime and display its factors.",
+                    algorithm = "1. Start\n2. Set n = 29\n3. Find all i in range(1, n + 1) where n % i == 0\n4. If exactly two factors exist, print Prime, else print Composite\n5. Stop",
+                    sourceCode = "n = 29\nfactors = [i for i in range(1, n + 1) if n % i == 0]\nprint('Number:', n)\nprint('Factors:', factors)\nprint('Status:', 'Prime' if len(factors) == 2 else 'Composite')",
+                    output = "",
+                    remarks = "Tap Run Practical to capture real offline Python output."
+                )
+            )
+            db.practicalRecordDao().upsertPractical(
+                PracticalRecordEntity(
+                    programNumber = 1,
+                    title = "CSV Student Marks Report (Class XII)",
+                    classLevel = "CLASS_XII",
+                    aim = "Write a Python program to store student marks in a CSV file and calculate class topper and average.",
+                    algorithm = "1. Start\n2. Create list of student records\n3. Write records to marks.csv\n4. Read marks.csv and compute average and topper\n5. Stop",
+                    sourceCode = "records = [('Aarav', 94), ('Diya', 98), ('Kabir', 89)]\nwith open('marks.csv', 'w') as f:\n    for name, score in records:\n        f.write(f'{name},{score}\\n')\n\ntotal = 0\ntopper = ('', -1)\nwith open('marks.csv', 'r') as f:\n    for line in f:\n        name, score = line.strip().split(',')\n        val = int(score)\n        total += val\n        if val > topper[1]:\n            topper = (name, val)\nprint('Average:', round(total / len(records), 2))\nprint('Topper:', topper[0], topper[1])",
+                    output = "",
+                    remarks = "CBSE Class XII File Handling Practical"
+                )
+            )
+        }
+        if (db.localNotificationDao().countNotifications() == 0) {
+            db.localNotificationDao().upsertNotification(
+                LocalNotificationEntity(
+                    id = "welcome_pystudio_2",
+                    title = "Welcome to PyStudio 2.0",
+                    body = "Offline Python 3.12, SQL Studio, Class XI/XII CS Academy, and Classroom Sync are ready. Sign in with Google in Profile or Classroom to sync across devices.",
+                    category = "local_sync",
+                    read = false
                 )
             )
         }
@@ -216,6 +339,25 @@ class WorkspaceRepository(private val db: PyStudioDatabase) {
 
     suspend fun saveNote(note: NotebookNoteEntity): Long = db.notebookNoteDao().upsertNote(note)
     suspend fun deleteNote(id: Long) = db.notebookNoteDao().deleteNote(id)
+
+    suspend fun savePractical(record: PracticalRecordEntity): Long = db.practicalRecordDao().upsertPractical(record)
+    suspend fun deletePractical(id: Long) = db.practicalRecordDao().deletePractical(id)
+
+    suspend fun upsertNotification(notification: LocalNotificationEntity) = db.localNotificationDao().upsertNotification(notification)
+    suspend fun markNotificationRead(id: String) = db.localNotificationDao().markRead(id)
+    suspend fun markAllNotificationsRead() = db.localNotificationDao().markAllRead()
+    suspend fun deleteNotification(id: String) = db.localNotificationDao().deleteNotification(id)
+
+    suspend fun insertSqlHistory(entry: SqlHistoryEntity) = db.sqlHistoryDao().insertHistory(entry)
+    suspend fun clearSqlHistory() = db.sqlHistoryDao().clearHistory()
+
+    suspend fun toggleBookmark(resourceId: String, title: String, category: String, currentlyBookmarked: Boolean) {
+        if (currentlyBookmarked) {
+            db.resourceBookmarkDao().removeBookmark(resourceId)
+        } else {
+            db.resourceBookmarkDao().upsertBookmark(ResourceBookmarkEntity(resourceId, title, category))
+        }
+    }
 
     suspend fun recordRun(projectName: String, fileName: String, exitCode: Int, durationMs: Long) {
         db.runHistoryDao().insertRun(

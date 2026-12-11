@@ -1,5 +1,6 @@
 package com.example.feature.learning
 
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,19 +28,28 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,273 +60,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.curriculum.AssessmentEngine
+import com.example.core.curriculum.AssessmentResult
+import com.example.core.curriculum.CurriculumCatalog
+import com.example.core.curriculum.CurriculumLesson
+import com.example.core.curriculum.CurriculumTrack
 import com.example.core.database.AcademyStatsEntity
 import com.example.core.designsystem.JetBrainsMonoFontFamily
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
 import com.example.core.designsystem.LocalSyntaxColors
+import com.example.core.glass.LiquidGlassCard
 import com.example.core.glass.LiquidGlassPill
-import com.example.core.glass.LiquidGlassSurface
-import com.example.core.runtime.PyEvaluator
 import java.io.File
-import kotlinx.coroutines.Dispatchers
+import java.util.Locale
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-enum class AcademyTrack(val displayName: String, val extension: String, val badgeColor: Color) {
-    PYTHON("Python", "py", Color(0xFF38BDF8)),
-    HTML5("HTML5", "html", Color(0xFFF97316)),
-    CSS3("CSS3", "css", Color(0xFFA855F7)),
-    JAVASCRIPT("JavaScript", "js", Color(0xFFFACC15))
-}
-
-data class AcademyLesson(
-    val id: String,
-    val track: AcademyTrack,
-    val number: Int,
-    val title: String,
-    val category: String,
-    val xpReward: Int,
-    val summaryEn: String,
-    val summaryHi: String,
-    val summaryHinglish: String,
-    val hint: String,
-    val starterCode: String,
-    val expectedTokens: List<String>,
-    val fileName: String
-) {
-    fun summaryFor(lang: String): String = when (lang) {
-        "Hindi" -> summaryHi
-        "Hinglish" -> summaryHinglish
-        else -> summaryEn
-    }
-}
+// Backward-compatible aliases so existing tests and callers remain unbroken
+typealias AcademyTrack = CurriculumTrack
+typealias AcademyLesson = CurriculumLesson
 
 object PythonAcademyCatalog {
-    val lessons: List<AcademyLesson> = listOf(
-        // PYTHON TRACK
-        AcademyLesson(
-            id = "basics_print",
-            track = AcademyTrack.PYTHON,
-            number = 1,
-            title = "Variables, Types & f-Strings",
-            category = "Python Fundamentals",
-            xpReward = 25,
-            summaryEn = "Store values in variables and display formatted output with Python f-strings.",
-            summaryHi = "वेरिएबल्स में मान सेव करें और Python f-strings के साथ फ़ॉर्मेट किया हुआ आउटपुट प्रिंट करें।",
-            summaryHinglish = "Variables mein data store karo aur f-string use karke clean formatted output print karo.",
-            hint = "Use print(f\"Hello from {language} {version}!\")",
-            starterCode = "language = \"Python\"\nversion = 3.12\nprint(f\"Hello from {language} {version}!\")",
-            expectedTokens = listOf("Hello from Python 3.12!"),
-            fileName = "lesson_py_1.py"
-        ),
-        AcademyLesson(
-            id = "math_operators",
-            track = AcademyTrack.PYTHON,
-            number = 2,
-            title = "Operators & math Module",
-            category = "Python Fundamentals",
-            xpReward = 25,
-            summaryEn = "Use Python arithmetic operators and the built-in math library offline.",
-            summaryHi = "Python के गणितीय ऑपरेटर और अंतर्निहित math लाइब्रेरी का उपयोग करें।",
-            summaryHinglish = "Built-in math module import karke math.sqrt(144) aur power operator (**) try karo.",
-            hint = "Call math.sqrt(144) to produce 12.0.",
-            starterCode = "import math\nprint(\"sqrt(144) =\", math.sqrt(144))\nprint(\"2 ** 8 =\", 2 ** 8)",
-            expectedTokens = listOf("12.0"),
-            fileName = "lesson_py_2.py"
-        ),
-        AcademyLesson(
-            id = "loops_range",
-            track = AcademyTrack.PYTHON,
-            number = 3,
-            title = "Conditions & for Loops",
-            category = "Control Flow",
-            xpReward = 30,
-            summaryEn = "Iterate with range() and filter even numbers using an if condition.",
-            summaryHi = "range() के साथ लूप चलाएँ और if कंडीशन से सम संख्याएँ फ़िल्टर करें।",
-            summaryHinglish = "range(10) loop chalao aur i % 2 == 0 check karke evens list mein append karo.",
-            hint = "Check if i % 2 == 0 inside the for loop.",
-            starterCode = "evens = []\nfor i in range(10):\n    if i % 2 == 0:\n        evens.append(i)\nprint(\"Evens:\", evens)",
-            expectedTokens = listOf("[0, 2, 4, 6, 8]"),
-            fileName = "lesson_py_3.py"
-        ),
-        AcademyLesson(
-            id = "lists_dicts",
-            track = AcademyTrack.PYTHON,
-            number = 4,
-            title = "Comprehensions & Dictionaries",
-            category = "Data Structures",
-            xpReward = 35,
-            summaryEn = "Build concise list comprehensions and key-value dictionaries.",
-            summaryHi = "लिस्ट कॉम्प्रिहेंशन और डिक्शनरी से साफ़-सुथरा डेटा स्ट्रक्चर बनाएँ।",
-            summaryHinglish = "Ek line mein [x * x for x in range(1, 6)] banao aur dictionary mein store karo.",
-            hint = "Use [x * x for x in range(1, 6)] to generate squares 1 to 25.",
-            starterCode = "squares = [x * x for x in range(1, 6)]\nprofile = {\"ide\": \"PyStudio\", \"squares\": squares}\nprint(profile[\"ide\"], squares)",
-            expectedTokens = listOf("[1, 4, 9, 16, 25]"),
-            fileName = "lesson_py_4.py"
-        ),
-        AcademyLesson(
-            id = "functions_recursion",
-            track = AcademyTrack.PYTHON,
-            number = 5,
-            title = "Functions & Recursion",
-            category = "Functions",
-            xpReward = 35,
-            summaryEn = "Define reusable functions with parameters and recursive base cases.",
-            summaryHi = "पैरामीटर और रिकर्सन के साथ पुन: उपयोग योग्य फ़ंक्शन लिखें।",
-            summaryHinglish = "factorial(n) function likho jo n <= 1 par 1 return kare, warna n * factorial(n - 1).",
-            hint = "factorial(5) returns 120.",
-            starterCode = "def factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n\nprint(\"5! =\", factorial(5))",
-            expectedTokens = listOf("120"),
-            fileName = "lesson_py_5.py"
-        ),
-        AcademyLesson(
-            id = "oop_classes",
-            track = AcademyTrack.PYTHON,
-            number = 6,
-            title = "Object-Oriented Python",
-            category = "OOP",
-            xpReward = 40,
-            summaryEn = "Create classes with __init__ constructors and instance methods.",
-            summaryHi = "__init__ कंस्ट्रक्टर और मेथड्स के साथ Python क्लास बनाएँ।",
-            summaryHinglish = "Vector class banao jisme __init__(self, x, y) aur length(self) method ho.",
-            hint = "Vector(3, 4).length() evaluates to 5.0.",
-            starterCode = "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n    def length(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\nv = Vector(3, 4)\nprint(\"Length:\", v.length())",
-            expectedTokens = listOf("5.0"),
-            fileName = "lesson_py_6.py"
-        ),
-
-        // HTML5 TRACK
-        AcademyLesson(
-            id = "html_semantic",
-            track = AcademyTrack.HTML5,
-            number = 1,
-            title = "Semantic HTML5 Structure",
-            category = "HTML5 Essentials",
-            xpReward = 25,
-            summaryEn = "Build accessible pages using <header>, <main>, <article>, and <footer> tags.",
-            summaryHi = "<header>, <main>, <article> और <footer> टैग्स से सुलभ HTML5 पेज बनाएँ।",
-            summaryHinglish = "Sirf <div> ki jagah semantic tags <header>, <main>, aur <h1> use karo better accessibility ke liye.",
-            hint = "Include <main>, <h1>, and <p> with proper closing tags.",
-            starterCode = "<header>\n  <h1>PyStudio Web</h1>\n</header>\n<main>\n  <p>Semantic HTML5 builds accessible apps.</p>\n</main>",
-            expectedTokens = listOf("<header>", "</header>", "<main>", "</main>", "<h1>"),
-            fileName = "lesson_html_1.html"
-        ),
-        AcademyLesson(
-            id = "html_accessible_img",
-            track = AcademyTrack.HTML5,
-            number = 2,
-            title = "Accessible Images & Forms",
-            category = "HTML5 Accessibility",
-            xpReward = 30,
-            summaryEn = "Always include descriptive alt text on <img> and labels on <input> elements.",
-            summaryHi = "<img> पर हमेशा alt एट्रिब्यूट और <input> के साथ label जोड़ें।",
-            summaryHinglish = "Screen readers ke liye <img> mein alt attribute aur <input> mein type & placeholder zaroor add karo.",
-            hint = "Ensure your <img> has both src and alt attributes, and <input> has type.",
-            starterCode = "<figure>\n  <img src=\"logo.png\" alt=\"PyStudio glass emblem\" loading=\"lazy\" />\n</figure>\n<input type=\"email\" placeholder=\"dev@pystudio.app\" required />",
-            expectedTokens = listOf("<img", "alt=", "<input", "type="),
-            fileName = "lesson_html_2.html"
-        ),
-        AcademyLesson(
-            id = "html_nav_links",
-            track = AcademyTrack.HTML5,
-            number = 3,
-            title = "Navigation Lists & Anchors",
-            category = "HTML5 Components",
-            xpReward = 30,
-            summaryEn = "Create structured navigation menus with <nav>, <ul>, <li>, and <a href>.",
-            summaryHi = "<nav>, <ul>, <li> और <a href> की मदद से नेविगेशन मेन्यू बनाएँ।",
-            summaryHinglish = "Emmet mein nav>ul>li*3>a likh kar instant navigation list expand kar sakte ho!",
-            hint = "Include <nav>, <ul>, <li>, and <a href=\"...\">.",
-            starterCode = "<nav>\n  <ul>\n    <li><a href=\"#home\">Home</a></li>\n    <li><a href=\"#projects\">Projects</a></li>\n    <li><a href=\"#docs\">Docs</a></li>\n  </ul>\n</nav>",
-            expectedTokens = listOf("<nav>", "<ul>", "<li>", "<a ", "href="),
-            fileName = "lesson_html_3.html"
-        ),
-
-        // CSS3 TRACK
-        AcademyLesson(
-            id = "css_flexbox",
-            track = AcademyTrack.CSS3,
-            number = 1,
-            title = "Flexbox Alignment Mastery",
-            category = "CSS3 Layouts",
-            xpReward = 30,
-            summaryEn = "Center and space items cleanly using display: flex, justify-content, and gap.",
-            summaryHi = "display: flex, justify-content और gap का उपयोग करके एलिमेंट्स को संरेखित करें।",
-            summaryHinglish = "Container par display: flex; justify-content: space-between; align-items: center; lagao.",
-            hint = "Define display: flex, justify-content, and align-items inside your rule.",
-            starterCode = ".toolbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px;\n}",
-            expectedTokens = listOf("display:", "flex", "justify-content:", "align-items:"),
-            fileName = "lesson_css_1.css"
-        ),
-        AcademyLesson(
-            id = "css_glassmorphism",
-            track = AcademyTrack.CSS3,
-            number = 2,
-            title = "Liquid Glass Card Styling",
-            category = "Modern CSS3",
-            xpReward = 35,
-            summaryEn = "Craft translucent glass surfaces using backdrop-filter blur and rgba borders.",
-            summaryHi = "backdrop-filter blur और पारदर्शी बॉर्डर से ग्लासमॉर्फ़िज़्म कार्ड बनाएँ।",
-            summaryHinglish = "backdrop-filter: blur(20px) aur border-radius ke saath premium Liquid Glass card style karo.",
-            hint = "Include backdrop-filter: blur(...), background, and border-radius.",
-            starterCode = ".glass-card {\n  background: rgba(255, 255, 255, 0.14);\n  backdrop-filter: blur(20px);\n  border: 1px solid rgba(255, 255, 255, 0.28);\n  border-radius: 20px;\n}",
-            expectedTokens = listOf("backdrop-filter:", "blur(", "border-radius:"),
-            fileName = "lesson_css_2.css"
-        ),
-        AcademyLesson(
-            id = "css_grid_responsive",
-            track = AcademyTrack.CSS3,
-            number = 3,
-            title = "Responsive CSS Grid",
-            category = "CSS3 Layouts",
-            xpReward = 35,
-            summaryEn = "Build fluid multi-column grids using grid-template-columns and auto-fit.",
-            summaryHi = "grid-template-columns और repeat(auto-fit, ...) से रिस्पॉन्सिव ग्रिड बनाएँ।",
-            summaryHinglish = "display: grid aur grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) se automatic responsive cards banao.",
-            hint = "Include display: grid and grid-template-columns.",
-            starterCode = ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 16px;\n}",
-            expectedTokens = listOf("display:", "grid", "grid-template-columns:"),
-            fileName = "lesson_css_3.css"
-        ),
-
-        // JAVASCRIPT TRACK
-        AcademyLesson(
-            id = "js_dom_events",
-            track = AcademyTrack.JAVASCRIPT,
-            number = 1,
-            title = "DOM Selection & Event Listeners",
-            category = "JavaScript ES6+",
-            xpReward = 30,
-            summaryEn = "Select DOM nodes with querySelector and respond to clicks with addEventListener.",
-            summaryHi = "querySelector से DOM एलिमेंट चुनें और addEventListener से क्लिक हैंडल करें।",
-            summaryHinglish = "document.querySelector se button pakdo aur addEventListener('click', ...) lagao.",
-            hint = "Use document.querySelector and addEventListener.",
-            starterCode = "const btn = document.querySelector('#run-btn');\nbtn.addEventListener('click', () => {\n  console.log('Button clicked!');\n});",
-            expectedTokens = listOf("querySelector", "addEventListener", "console.log"),
-            fileName = "lesson_js_1.js"
-        ),
-        AcademyLesson(
-            id = "js_async_fetch",
-            track = AcademyTrack.JAVASCRIPT,
-            number = 2,
-            title = "Async / Await & Fetch API",
-            category = "Modern JavaScript",
-            xpReward = 40,
-            summaryEn = "Fetch JSON data cleanly using async functions, await, and response.json().",
-            summaryHi = "async/await और fetch API से JSON डेटा लोड करें।",
-            summaryHinglish = "async function banao, await fetch(url) call karo aur await res.json() return karo.",
-            hint = "Include async, await, fetch(, and .json().",
-            starterCode = "async function loadTodos() {\n  const res = await fetch('/data.json');\n  const data = await res.json();\n  console.log(data);\n}",
-            expectedTokens = listOf("async", "await", "fetch(", ".json()"),
-            fileName = "lesson_js_2.js"
-        )
-    )
+    val lessons: List<CurriculumLesson>
+        get() = CurriculumCatalog.lessons
 }
 
 @Composable
@@ -324,106 +96,160 @@ fun LearningAcademyScreen(
     completedIds: Set<String>,
     stats: AcademyStatsEntity,
     workingDir: File,
-    onMarkCompleted: (lessonId: String, code: String, xpReward: Int) -> Unit,
+    ttsEnabled: Boolean = false,
+    onMarkCompleted: (lessonId: String, code: String, xpReward: Int, courseId: String, score: Int) -> Unit,
     onRecordMistake: (title: String, details: String, code: String, language: String) -> Unit,
     onUpdatePrefs: (gamificationEnabled: Boolean?, explanationLanguage: String?) -> Unit,
+    onToggleTts: (Boolean) -> Unit = {},
     onOpenInEditor: (fileName: String, code: String) -> Unit,
     onOpenNotebook: () -> Unit,
-    onBack: () -> Unit,
+    onOpenPracticals: () -> Unit = {},
+    onOpenResources: () -> Unit = {},
+    onAskAiTutor: ((String) -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalGlassTokens.current
     val syntax = LocalSyntaxColors.current
     val accent = LocalAccentColor.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var selectedTrack by remember { mutableStateOf(AcademyTrack.PYTHON) }
-    var activeLesson by remember { mutableStateOf<AcademyLesson?>(null) }
+    var selectedTrack by remember { mutableStateOf(CurriculumTrack.PYTHON) }
+    var activeLesson by remember { mutableStateOf<CurriculumLesson?>(null) }
     var codeDraft by remember { mutableStateOf("") }
-    var runOutput by remember { mutableStateOf("") }
-    var passed by remember { mutableStateOf<Boolean?>(null) }
+    var assessmentResult by remember { mutableStateOf<AssessmentResult?>(null) }
     var showHint by remember { mutableStateOf(false) }
+    var selectedWalkthroughIndex by remember { mutableIntStateOf(0) }
+    var selectedMcqOption by remember { mutableStateOf<Int?>(null) }
+    var showViva by remember { mutableStateOf(false) }
+
+    // Optional real Android TextToSpeech narration engine
+    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ttsReady by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+        }
+        ttsEngine = engine
+        onDispose {
+            runCatching {
+                engine.stop()
+                engine.shutdown()
+            }
+            ttsEngine = null
+            ttsReady = false
+        }
+    }
+
+    fun speakText(text: String) {
+        val engine = ttsEngine ?: return
+        if (!ttsReady) return
+        val locale = if (stats.explanationLanguage == "Hindi") Locale("hi", "IN") else Locale.ENGLISH
+        runCatching {
+            engine.language = locale
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pystudio_lesson_tts")
+        }
+    }
 
     val trackLessons = remember(selectedTrack) {
-        PythonAcademyCatalog.lessons.filter { it.track == selectedTrack }
+        CurriculumCatalog.lessonsFor(selectedTrack)
     }
 
     Box(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 780.dp)
-                .padding(horizontal = 12.dp)
+                .widthIn(max = 820.dp)
+                .padding(horizontal = 16.dp)
                 .testTag("coding_academy_screen")
         ) {
-            // Top Bar
-            LiquidGlassSurface(
-                cornerRadius = 16.dp,
-                elevated = true,
+            // Editorial Top Header
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp)
+                    .padding(top = 10.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = {
-                        if (activeLesson != null) activeLesson = null else onBack()
-                    }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.strongText)
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            activeLesson?.title ?: "PyStudio Coding Academy",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = tokens.strongText
-                        )
-                        Text(
-                            text = if (activeLesson != null) "${activeLesson!!.track.displayName} • +${activeLesson!!.xpReward} XP"
-                            else "${completedIds.size}/${PythonAcademyCatalog.lessons.size} lessons mastered • Offline Interactive",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accent
-                        )
-                    }
-                    LiquidGlassPill(
-                        onClick = onOpenNotebook,
-                        modifier = Modifier.height(34.dp).testTag("academy_open_notebook_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Rounded.MenuBook, contentDescription = "Notebook", tint = accent, modifier = Modifier.size(15.dp))
-                            Text("Notebook", fontSize = 11.sp, color = tokens.strongText)
+                if (activeLesson != null || onBack != null) {
+                    IconButton(
+                        onClick = {
+                            if (activeLesson != null) {
+                                activeLesson = null
+                                runCatching { ttsEngine?.stop() }
+                            } else {
+                                onBack?.invoke()
+                            }
                         }
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = tokens.strongText
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = activeLesson?.title ?: "Learn",
+                        style = if (activeLesson != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+                        color = tokens.strongText,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (activeLesson != null) {
+                            "${activeLesson!!.track.displayName} · ${activeLesson!!.difficulty} · +${activeLesson!!.xpReward} XP"
+                        } else {
+                            "${completedIds.size} of ${CurriculumCatalog.lessons.size} lessons mastered · 100% Free & Offline"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent
+                    )
+                }
+                LiquidGlassPill(
+                    onClick = onOpenNotebook,
+                    modifier = Modifier
+                        .height(36.dp)
+                        .testTag("academy_open_notebook_btn")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.MenuBook, contentDescription = "Notebook", tint = accent, modifier = Modifier.size(15.dp))
+                        Text("Notes", fontSize = 12.sp, color = tokens.strongText)
                     }
                 }
             }
 
             if (activeLesson == null) {
-                // Gamification / Streak & Language Switcher Card
-                LiquidGlassSurface(cornerRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Streak, Daily Goal & Language Bar
+                LiquidGlassCard(
+                    cornerRadius = 18.dp,
+                    contentPadding = PaddingValues(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (stats.gamificationEnabled) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFF97316), modifier = Modifier.size(18.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFFF9F0A), modifier = Modifier.size(18.dp))
                                     Text("${stats.streakDays}d Streak", style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
-                                    Spacer(Modifier.width(8.dp))
-                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFFFACC15), modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                                     Text("${stats.xp} XP", style = MaterialTheme.typography.labelLarge, color = accent)
                                 }
                                 Text(
-                                    "Daily Goal: ${stats.todayXp}/${stats.dailyGoalXp} XP",
-                                    fontSize = 11.sp,
+                                    text = "Today ${stats.todayXp}/${stats.dailyGoalXp} XP",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = tokens.subtleText
                                 )
                             }
@@ -431,7 +257,10 @@ fun LearningAcademyScreen(
                                 progress = { (stats.todayXp.toFloat() / stats.dailyGoalXp.coerceAtLeast(1)).coerceIn(0f, 1f) },
                                 color = accent,
                                 trackColor = tokens.dividerColor,
-                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(CircleShape)
                             )
                         }
 
@@ -442,163 +271,390 @@ fun LearningAcademyScreen(
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("English", "Hindi", "Hinglish").forEach { lang ->
-                                    val sel = stats.explanationLanguage == lang
+                                    val selected = stats.explanationLanguage == lang
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (sel) accent.copy(alpha = 0.2f) else tokens.surfaceGlass)
-                                            .border(0.75.dp, if (sel) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                            .background(if (selected) accent.copy(alpha = 0.16f) else tokens.canvasBackground)
+                                            .border(0.75.dp, if (selected) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
                                             .clickable { onUpdatePrefs(null, lang) }
-                                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
                                             .testTag("academy_lang_$lang")
                                     ) {
-                                        Text(lang, fontSize = 11.sp, color = if (sel) accent else tokens.subtleText, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                                        Text(
+                                            text = lang,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (selected) accent else tokens.subtleText
+                                        )
                                     }
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("XP/Streak", fontSize = 10.sp, color = tokens.subtleText)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                IconButton(
+                                    onClick = { onToggleTts(!ttsEnabled) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.RecordVoiceOver,
+                                        contentDescription = "Toggle Voice Narration",
+                                        tint = if (ttsEnabled) accent else tokens.subtleText,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Switch(
                                     checked = stats.gamificationEnabled,
                                     onCheckedChange = { onUpdatePrefs(it, null) }
                                 )
                             }
                         }
+
+                        // Quick Academic Links (Practicals + Resource Library)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenPracticals,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("academy_open_practicals_btn")
+                            ) {
+                                Icon(Icons.Rounded.School, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Practical File", fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenResources,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("academy_open_resources_btn")
+                            ) {
+                                Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Notes & Viva", fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
-                // Course Track Selector
+                // 10 Curriculum Tracks Horizontal Selector
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AcademyTrack.entries.forEach { track ->
+                    CurriculumTrack.entries.forEach { track ->
                         val selected = selectedTrack == track
-                        val trackCount = PythonAcademyCatalog.lessons.count { it.track == track }
-                        val doneCount = PythonAcademyCatalog.lessons.count { it.track == track && it.id in completedIds }
+                        val trackCount = CurriculumCatalog.lessonsFor(track).size
+                        val doneCount = CurriculumCatalog.lessonsFor(track).count { it.id in completedIds }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) track.badgeColor.copy(alpha = 0.2f) else tokens.surfaceGlass)
-                                .border(1.dp, if (selected) track.badgeColor else tokens.dividerColor, RoundedCornerShape(14.dp))
+                                .background(if (selected) track.badgeColor.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                .border(
+                                    width = if (selected) 1.dp else 0.75.dp,
+                                    color = if (selected) track.badgeColor else tokens.dividerColor,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
                                 .clickable { selectedTrack = track }
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                                 .testTag("academy_track_${track.name}")
                         ) {
                             Column {
-                                Text(track.displayName, style = MaterialTheme.typography.labelLarge, color = if (selected) track.badgeColor else tokens.strongText)
-                                Text("$doneCount / $trackCount", fontSize = 10.sp, color = tokens.subtleText)
+                                Text(
+                                    text = track.displayName,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) track.badgeColor else tokens.strongText
+                                )
+                                Text(
+                                    text = "$doneCount/$trackCount",
+                                    fontSize = 10.sp,
+                                    color = tokens.subtleText
+                                )
                             }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
-                // Vertical Roadmap
+                // Track Description Banner
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(selectedTrack.badgeColor.copy(alpha = 0.10f))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = selectedTrack.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = selectedTrack.badgeColor
+                        )
+                        Text(
+                            text = selectedTrack.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.subtleText
+                        )
+                    }
+                    Text(
+                        text = "${trackLessons.size} Lessons",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = selectedTrack.badgeColor,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Duolingo-Inspired Curved Learning Path
                 LazyColumn(
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 110.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 124.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(trackLessons, key = { _, it -> it.id }) { idx, lesson ->
                         val isDone = lesson.id in completedIds
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            // Vertical Roadmap Node Connector
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.width(34.dp)
+                        val showUnitHeader = idx == 0 || trackLessons[idx - 1].unitTitle != lesson.unitTitle
+                        val horizontalShift = when (idx % 4) {
+                            0 -> 0.dp
+                            1 -> 20.dp
+                            2 -> 32.dp
+                            else -> 16.dp
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (showUnitHeader) {
+                                Text(
+                                    text = lesson.unitTitle.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = tokens.subtleText,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = horizontalShift),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Path Node Badge
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(26.dp)
+                                        .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(if (isDone) syntax.terminalSuccess else selectedTrack.badgeColor.copy(alpha = 0.22f))
-                                        .border(1.5.dp, if (isDone) syntax.terminalSuccess else selectedTrack.badgeColor, CircleShape)
-                                ) {
-                                    Text(
-                                        text = if (isDone) "✓" else "${lesson.number}",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isDone) Color.Black else selectedTrack.badgeColor
-                                    )
-                                }
-                                if (idx < trackLessons.lastIndex) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(2.dp)
-                                            .height(54.dp)
-                                            .background(if (isDone) syntax.terminalSuccess.copy(alpha = 0.6f) else tokens.dividerColor)
-                                    )
-                                }
-                            }
-
-                            Spacer(Modifier.width(8.dp))
-
-                            LiquidGlassSurface(
-                                cornerRadius = 16.dp,
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(bottom = 10.dp)
-                                    .clickable {
-                                        activeLesson = lesson
-                                        codeDraft = lesson.starterCode
-                                        runOutput = ""
-                                        passed = null
-                                        showHint = false
-                                    }
-                                    .testTag("lesson_${lesson.id}")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(13.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(lesson.title, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                                        Spacer(Modifier.height(3.dp))
-                                        Text(lesson.summaryFor(stats.explanationLanguage), style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
-                                        if (stats.gamificationEnabled) {
-                                            Spacer(Modifier.height(4.dp))
-                                            Text("+${lesson.xpReward} XP • ${lesson.category}", fontSize = 10.sp, color = selectedTrack.badgeColor, fontWeight = FontWeight.SemiBold)
+                                        .background(
+                                            if (isDone) syntax.terminalSuccess
+                                            else selectedTrack.badgeColor.copy(alpha = 0.18f)
+                                        )
+                                        .border(
+                                            width = 2.dp,
+                                            color = if (isDone) syntax.terminalSuccess else selectedTrack.badgeColor,
+                                            shape = CircleShape
+                                        )
+                                        .clickable {
+                                            activeLesson = lesson
+                                            codeDraft = lesson.starterCode
+                                            assessmentResult = null
+                                            showHint = false
+                                            selectedWalkthroughIndex = 0
+                                            selectedMcqOption = null
+                                            showViva = false
+                                            if (ttsEnabled) speakText(lesson.summaryFor(stats.explanationLanguage))
                                         }
+                                ) {
+                                    if (isDone) {
+                                        Icon(
+                                            Icons.Rounded.CheckCircle,
+                                            contentDescription = "Completed",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "${lesson.number}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = selectedTrack.badgeColor
+                                        )
                                     }
-                                    Spacer(Modifier.width(8.dp))
-                                    Icon(
-                                        imageVector = if (isDone) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                                        contentDescription = if (isDone) "Completed" else "Incomplete",
-                                        tint = if (isDone) syntax.terminalSuccess else tokens.subtleText
-                                    )
+                                }
+
+                                Spacer(Modifier.width(12.dp))
+
+                                LiquidGlassCard(
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(14.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            activeLesson = lesson
+                                            codeDraft = lesson.starterCode
+                                            assessmentResult = null
+                                            showHint = false
+                                            selectedWalkthroughIndex = 0
+                                            selectedMcqOption = null
+                                            showViva = false
+                                            if (ttsEnabled) speakText(lesson.summaryFor(stats.explanationLanguage))
+                                        }
+                                        .testTag("lesson_${lesson.id}")
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = lesson.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = tokens.strongText,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (stats.gamificationEnabled) {
+                                                Text(
+                                                    text = "+${lesson.xpReward} XP",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = selectedTrack.badgeColor
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = lesson.summaryFor(stats.explanationLanguage),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.subtleText,
+                                            maxLines = 2
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             } else {
+                // Interactive Lesson View
                 val lesson = activeLesson!!
                 LazyColumn(
-                    contentPadding = PaddingValues(top = 6.dp, bottom = 110.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 124.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Concept Card with TTS Speak button
                     item {
-                        LiquidGlassSurface(cornerRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(lesson.summaryFor(stats.explanationLanguage), style = MaterialTheme.typography.bodyMedium, color = tokens.strongText)
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Concept (${stats.explanationLanguage})",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = accent
+                                    )
+                                    IconButton(
+                                        onClick = { speakText(lesson.summaryFor(stats.explanationLanguage)) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.VolumeUp,
+                                            contentDescription = "Read aloud",
+                                            tint = tokens.strongText,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = lesson.summaryFor(stats.explanationLanguage),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = tokens.strongText
+                                )
+                            }
+                        }
+                    }
 
+                    // Interactive Line-by-Line Code Walkthrough
+                    if (lesson.walkthrough.isNotEmpty()) {
+                        item {
+                            LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = "Tap any line to understand how it works",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = tokens.strongText
+                                    )
+                                    lesson.walkthrough.forEachIndexed { idx, step ->
+                                        val isSelected = selectedWalkthroughIndex == idx
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(
+                                                    if (isSelected) accent.copy(alpha = 0.14f)
+                                                    else syntax.editorBackground
+                                                )
+                                                .border(
+                                                    0.75.dp,
+                                                    if (isSelected) accent else tokens.dividerColor,
+                                                    RoundedCornerShape(10.dp)
+                                                )
+                                                .clickable { selectedWalkthroughIndex = idx }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        ) {
+                                            Text(
+                                                text = step.code,
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontSize = 12.sp,
+                                                color = syntax.plainText
+                                            )
+                                        }
+                                    }
+                                    val activeStep = lesson.walkthrough.getOrNull(selectedWalkthroughIndex)
+                                    if (activeStep != null) {
+                                        Text(
+                                            text = activeStep.explanationFor(stats.explanationLanguage),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = accent
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Practice Coding Challenge + Real Execution Verification
+                    item {
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = "Hands-On Practice",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = tokens.strongText,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                                 OutlinedTextField(
                                     value = codeDraft,
                                     onValueChange = { codeDraft = it },
-                                    textStyle = TextStyle(fontFamily = JetBrainsMonoFontFamily, fontSize = 13.sp, color = tokens.strongText),
+                                    textStyle = TextStyle(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontSize = 13.sp,
+                                        color = tokens.strongText
+                                    ),
                                     minLines = 5,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -609,11 +665,15 @@ fun LearningAcademyScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(accent.copy(alpha = 0.14f))
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(accent.copy(alpha = 0.12f))
                                             .padding(10.dp)
                                     ) {
-                                        Text("Hint: ${lesson.hint}", style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
+                                        Text(
+                                            text = "Hint: ${lesson.hint}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.strongText
+                                        )
                                     }
                                 }
 
@@ -621,90 +681,62 @@ fun LearningAcademyScreen(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    LiquidGlassPill(
+                                    Button(
                                         onClick = {
                                             scope.launch {
-                                                if (lesson.track == AcademyTrack.PYTHON) {
-                                                    val outBuf = StringBuilder()
-                                                    val errBuf = StringBuilder()
-                                                    withContext(Dispatchers.Default) {
-                                                        try {
-                                                            val ev = PyEvaluator(
-                                                                workingDir = workingDir,
-                                                                onStdout = { outBuf.append(it) },
-                                                                onStderr = { errBuf.append(it) },
-                                                                onInput = { "PyStudio" }
-                                                            )
-                                                            ev.executeSource(codeDraft, lesson.fileName)
-                                                        } catch (t: Throwable) {
-                                                            errBuf.append(t.message ?: "Error")
-                                                        }
-                                                    }
-                                                    val combined = (outBuf.toString() + errBuf.toString()).trim()
-                                                    runOutput = combined.ifBlank { "(no output)" }
-                                                    val ok = errBuf.isEmpty() && lesson.expectedTokens.all { outBuf.contains(it) }
-                                                    passed = ok
-                                                    if (ok) {
-                                                        onMarkCompleted(lesson.id, codeDraft, lesson.xpReward)
-                                                    } else {
-                                                        onRecordMistake(
-                                                            "Mistake: ${lesson.title}",
-                                                            "Expected output containing ${lesson.expectedTokens.joinToString()}, got: $runOutput. Hint: ${lesson.hint}",
-                                                            codeDraft,
-                                                            lesson.track.displayName
-                                                        )
-                                                    }
+                                                val result = AssessmentEngine.evaluateLesson(
+                                                    lesson = lesson,
+                                                    submittedCode = codeDraft,
+                                                    workingDir = workingDir
+                                                )
+                                                assessmentResult = result
+                                                if (result.passed) {
+                                                    onMarkCompleted(
+                                                        lesson.id,
+                                                        codeDraft,
+                                                        lesson.xpReward,
+                                                        lesson.track.id,
+                                                        result.score
+                                                    )
                                                 } else {
-                                                    val missing = lesson.expectedTokens.filterNot { codeDraft.contains(it, ignoreCase = true) }
-                                                    val ok = missing.isEmpty()
-                                                    passed = ok
-                                                    runOutput = if (ok) {
-                                                        "All ${lesson.track.displayName} structure checks passed! Open in Editor to test live in the Preview Browser."
-                                                    } else {
-                                                        "Missing expected syntax: ${missing.joinToString(", ")}"
-                                                    }
-                                                    if (ok) {
-                                                        onMarkCompleted(lesson.id, codeDraft, lesson.xpReward)
-                                                    } else {
-                                                        onRecordMistake(
-                                                            "Mistake: ${lesson.title}",
-                                                            "$runOutput. Hint: ${lesson.hint}",
-                                                            codeDraft,
-                                                            lesson.track.displayName
-                                                        )
-                                                    }
+                                                    onRecordMistake(
+                                                        "Practice: ${lesson.title}",
+                                                        "${result.feedback}\nOutput: ${result.output}",
+                                                        codeDraft,
+                                                        lesson.track.displayName
+                                                    )
                                                 }
                                             }
                                         },
-                                        highlighted = true,
-                                        modifier = Modifier.height(38.dp).testTag("academy_run_verify_btn")
+                                        colors = ButtonDefaults.buttonColors(containerColor = accent),
+                                        modifier = Modifier.testTag("academy_run_verify_btn")
                                     ) {
-                                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Run exercise", tint = accent, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("Run & Verify", style = MaterialTheme.typography.labelLarge, color = accent)
-                                        }
+                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(17.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Run & Verify")
                                     }
 
-                                    LiquidGlassPill(
-                                        onClick = { showHint = !showHint },
-                                        modifier = Modifier.height(38.dp)
-                                    ) {
-                                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.Lightbulb, contentDescription = "Show hint", tint = Color(0xFFFACC15), modifier = Modifier.size(15.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("Hint", style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
-                                        }
+                                    OutlinedButton(onClick = { showHint = !showHint }) {
+                                        Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Hint")
                                     }
 
-                                    LiquidGlassPill(
-                                        onClick = { onOpenInEditor(lesson.fileName, codeDraft) },
-                                        modifier = Modifier.height(38.dp)
-                                    ) {
-                                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.Code, contentDescription = null, tint = tokens.strongText, modifier = Modifier.size(16.dp))
+                                    OutlinedButton(onClick = { onOpenInEditor(lesson.fileName, codeDraft) }) {
+                                        Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Editor")
+                                    }
+
+                                    if (onAskAiTutor != null) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                onAskAiTutor("Explain '${lesson.title}' (${lesson.track.displayName}) in ${stats.explanationLanguage} and review my code:\n$codeDraft")
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Open in Editor", style = MaterialTheme.typography.labelLarge, color = tokens.strongText)
+                                            Text("AI Tutor")
                                         }
                                     }
                                 }
@@ -712,33 +744,152 @@ fun LearningAcademyScreen(
                         }
                     }
 
-                    if (runOutput.isNotEmpty() || passed != null) {
+                    // Verification Output & Test Case Results
+                    assessmentResult?.let { result ->
                         item {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(syntax.editorBackground)
                                     .border(
                                         1.dp,
-                                        if (passed == true) syntax.terminalSuccess else syntax.errorUnderline,
-                                        RoundedCornerShape(14.dp)
+                                        if (result.passed) syntax.terminalSuccess else syntax.errorUnderline,
+                                        RoundedCornerShape(16.dp)
                                     )
-                                    .padding(12.dp)
+                                    .padding(14.dp)
                             ) {
-                                Column {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        text = if (passed == true) "✓ Exercise Passed! (+${lesson.xpReward} XP)" else "Check Failed (Saved to Mistake Notebook)",
+                                        text = if (result.passed) {
+                                            "✓ Verified (${result.score}%) · +${lesson.xpReward} XP"
+                                        } else {
+                                            "Needs Revision (${result.score}%) · Logged to Mistake Notebook"
+                                        },
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (passed == true) syntax.terminalSuccess else syntax.errorUnderline
+                                        color = if (result.passed) syntax.terminalSuccess else syntax.errorUnderline
                                     )
-                                    Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = runOutput,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 12.sp,
-                                        color = syntax.plainText
+                                        text = result.feedback,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = tokens.subtleText
                                     )
+                                    if (result.output.isNotBlank()) {
+                                        Text(
+                                            text = result.output,
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontSize = 12.sp,
+                                            color = syntax.plainText
+                                        )
+                                    }
+                                    result.caseOutcomes.forEach { tc ->
+                                        Text(
+                                            text = "${if (tc.passed) "✓" else "✗"} ${tc.label}: ${tc.detail}",
+                                            fontSize = 11.sp,
+                                            color = if (tc.passed) syntax.terminalSuccess else syntax.errorUnderline
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Interactive MCQ Quick Check
+                    item {
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.Quiz, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = "Quick Concept Check",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = tokens.strongText,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Text(
+                                    text = lesson.mcq.questionFor(stats.explanationLanguage),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = tokens.strongText
+                                )
+                                lesson.mcq.options.forEachIndexed { idx, opt ->
+                                    val chosen = selectedMcqOption == idx
+                                    val isCorrect = idx == lesson.mcq.correctIndex
+                                    val borderCol = when {
+                                        selectedMcqOption == null -> tokens.dividerColor
+                                        chosen && isCorrect -> syntax.terminalSuccess
+                                        chosen && !isCorrect -> syntax.errorUnderline
+                                        isCorrect -> syntax.terminalSuccess.copy(alpha = 0.6f)
+                                        else -> tokens.dividerColor
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(tokens.canvasBackground)
+                                            .border(1.dp, borderCol, RoundedCornerShape(12.dp))
+                                            .clickable { selectedMcqOption = idx }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = "${('A' + idx)}. $opt",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = tokens.strongText
+                                        )
+                                    }
+                                }
+                                if (selectedMcqOption != null) {
+                                    val right = selectedMcqOption == lesson.mcq.correctIndex
+                                    Text(
+                                        text = (if (right) "Correct! " else "Explanation: ") + lesson.mcq.explanationEn,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (right) syntax.terminalSuccess else tokens.subtleText
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Viva Q&A Accordion
+                    if (lesson.vivaQuestions.isNotEmpty()) {
+                        item {
+                            LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { showViva = !showViva },
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Exam & Viva Q&A (${lesson.vivaQuestions.size})",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = tokens.strongText,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Icon(
+                                            imageVector = if (showViva) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                            contentDescription = "Toggle Viva Q&A",
+                                            tint = tokens.subtleText
+                                        )
+                                    }
+                                    if (showViva) {
+                                        lesson.vivaQuestions.forEach { qa ->
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    text = "Q: ${qa.question}",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = accent
+                                                )
+                                                Text(
+                                                    text = "A: ${qa.answer}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = tokens.subtleText
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

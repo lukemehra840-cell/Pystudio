@@ -7,13 +7,26 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.database.AcademyStatsEntity
+import com.example.core.database.LocalNotificationEntity
 import com.example.core.database.NotebookNoteEntity
+import com.example.core.database.PracticalRecordEntity
 import com.example.core.database.ProjectEntity
 import com.example.core.database.PyStudioDatabase
 import com.example.core.database.RecentFileEntity
+import com.example.core.database.SqlHistoryEntity
 import com.example.core.database.WorkspaceRepository
 import com.example.core.designsystem.AccentPreset
 import com.example.core.designsystem.IdeThemeMode
+import com.example.core.firebase.AiAssistantRepository
+import com.example.core.firebase.AiUiState
+import com.example.core.firebase.CloudClassroom
+import com.example.core.firebase.CloudClassroomAssignment
+import com.example.core.firebase.CloudClassroomLesson
+import com.example.core.firebase.CloudDoubt
+import com.example.core.firebase.CloudSubmission
+import com.example.core.firebase.CloudUserProfile
+import com.example.core.firebase.FirestoreClassroomRepository
+import com.example.core.firebase.authStateFlow
 import com.example.core.language.LanguageId
 import com.example.core.language.SmartEditorTransform
 import com.example.core.language.UniversalLanguageEngine
@@ -22,6 +35,7 @@ import com.example.core.navigation.SecondaryScreen
 import com.example.core.runtime.DebugAction
 import com.example.core.runtime.PythonExecutionManager
 import com.example.core.server.LocalHttpServerManager
+import com.example.core.sql.SqlStudioEngine
 import com.example.core.storage.ProjectSearchHit
 import com.example.core.storage.ProjectTemplate
 import com.example.core.storage.UserPreferences
@@ -29,14 +43,23 @@ import com.example.core.storage.UserPreferencesRepository
 import com.example.core.storage.WorkspaceFileManager
 import com.example.core.storage.WorkspaceFileNode
 import com.example.feature.editor.EditorTabState
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
 import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -54,6 +77,17 @@ data class IdeUiState(
     val statusMessage: String? = null
 )
 
+data class CloudAuthUiState(
+    val isSignedIn: Boolean = false,
+    val isAuthLoading: Boolean = false,
+    val uid: String? = null,
+    val email: String? = null,
+    val displayName: String = "Student",
+    val isTeacher: Boolean = false,
+    val statusMessage: String? = null
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class PyStudioViewModel(application: Application) : AndroidViewModel(application) {
     private val db = PyStudioDatabase.getInstance(application)
     val workspaceRepo = WorkspaceRepository(db)
@@ -61,6 +95,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     val fileManager = WorkspaceFileManager(application)
     val executionManager = PythonExecutionManager()
     val localServer = LocalHttpServerManager()
+    val sqlEngine = SqlStudioEngine(application)
+    private val aiRepo = AiAssistantRepository()
+
+    private val cloudRepo: FirestoreClassroomRepository? by lazy {
+        runCatching { FirestoreClassroomRepository(application) }.getOrNull()
+    }
 
     val preferences: StateFlow<UserPreferences> = prefsRepo.preferences.stateIn(
         scope = viewModelScope,
@@ -72,6 +112,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     val recentFiles = workspaceRepo.recentFiles.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val recentRuns = workspaceRepo.recentRuns.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val notebookNotes = workspaceRepo.notebookNotes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val practicals = workspaceRepo.practicals.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val sqlHistory = workspaceRepo.sqlHistory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val bookmarkedResourceIds = workspaceRepo.resourceBookmarks
+        .map { list -> list.map { it.resourceId }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    val allLessonProgress = workspaceRepo.lessonProgress.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val academyStats = workspaceRepo.academyStats
         .map { it ?: AcademyStatsEntity() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AcademyStatsEntity())
@@ -86,18 +132,171 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow(IdeUiState())
     val uiState: StateFlow<IdeUiState> = _uiState.asStateFlow()
 
+    private val _authUser = MutableStateFlow<FirebaseUser?>(null)
+    private val _cloudAuthState = MutableStateFlow(CloudAuthUiState())
+    val cloudAuthState: StateFlow<CloudAuthUiState> = _cloudAuthState.asStateFlow()
+
+    private val _selectedClassroomId = MutableStateFlow<String?>(null)
+
+    private val _aiUiState = MutableStateFlow<AiUiState>(AiUiState.Idle)
+    val aiUiState: StateFlow<AiUiState> = _aiUiState.asStateFlow()
+
+    // Reactive Authenticated Firestore Flows (strictly gated on non-null FirebaseUser!)
+    val cloudProfile: StateFlow<CloudUserProfile?> = _authUser.flatMapLatest { user ->
+        val repo = cloudRepo
+        if (user == null || repo == null) flowOf(null)
+        else repo.observeUserProfile(user.uid).catch { emit(null) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val classrooms: StateFlow<List<CloudClassroom>> = _authUser.flatMapLatest { user ->
+        val repo = cloudRepo
+        if (user == null || repo == null) flowOf(emptyList())
+        else repo.observeMyClassrooms(user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val selectedClassroom: StateFlow<CloudClassroom?> = combine(classrooms, _selectedClassroomId) { list, selId ->
+        list.firstOrNull { it.id == selId } ?: list.firstOrNull()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val classroomLessons: StateFlow<List<CloudClassroomLesson>> = combine(_authUser, selectedClassroom) { user, cls ->
+        user to cls
+    }.flatMapLatest { (user, cls) ->
+        val repo = cloudRepo
+        if (user == null || cls == null || repo == null) flowOf(emptyList())
+        else repo.observeClassroomLessons(cls.id, user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val classroomAssignments: StateFlow<List<CloudClassroomAssignment>> = combine(_authUser, selectedClassroom) { user, cls ->
+        user to cls
+    }.flatMapLatest { (user, cls) ->
+        val repo = cloudRepo
+        if (user == null || cls == null || repo == null) flowOf(emptyList())
+        else repo.observeClassroomAssignments(cls.id, user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val mySubmissions: StateFlow<List<CloudSubmission>> = _authUser.flatMapLatest { user ->
+        val repo = cloudRepo
+        if (user == null || repo == null) flowOf(emptyList())
+        else repo.observeMySubmissions(user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val myDoubts: StateFlow<List<CloudDoubt>> = _authUser.flatMapLatest { user ->
+        val repo = cloudRepo
+        if (user == null || repo == null) flowOf(emptyList())
+        else repo.observeMyDoubts(user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val cloudNotifications: Flow<List<LocalNotificationEntity>> = _authUser.flatMapLatest { user ->
+        val repo = cloudRepo
+        if (user == null || repo == null) flowOf(emptyList())
+        else repo.observeNotifications(user.uid)
+            .map { list ->
+                list.map { n ->
+                    LocalNotificationEntity(
+                        id = "cloud_${n.id}",
+                        title = n.title,
+                        body = n.body,
+                        category = n.category,
+                        read = n.read,
+                        classroomId = n.classroomId,
+                        createdAt = n.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                    )
+                }
+            }
+            .catch { emit(emptyList()) }
+    }
+
+    val notifications: StateFlow<List<LocalNotificationEntity>> = combine(
+        workspaceRepo.notifications,
+        cloudNotifications
+    ) { local, cloud ->
+        (cloud + local).distinctBy { it.id }.sortedByDescending { it.createdAt }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private var autoSaveJob: Job? = null
+    private var aiStreamJob: Job? = null
 
     init {
         viewModelScope.launch {
             seedInitialWorkspaceIfNeeded()
             workspaceRepo.seedStarterNotesIfNeeded()
+            runCatching { sqlEngine.ensureStarterDatabase() }
         }
+        observeFirebaseAuthState()
+    }
+
+    private fun observeFirebaseAuthState() {
+        val firebaseAuth = runCatching { Firebase.auth }.getOrNull() ?: return
+        viewModelScope.launch {
+            firebaseAuth.authStateFlow().collect { user ->
+                _authUser.value = user
+                val isBootstrapTeacher = user?.email.equals("yogwsh231@gmail.com", ignoreCase = true) && user?.isEmailVerified == true
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    isSignedIn = user != null,
+                    isAuthLoading = false,
+                    uid = user?.uid,
+                    email = user?.email,
+                    displayName = user?.displayName?.takeIf { it.isNotBlank() } ?: "Student",
+                    isTeacher = isBootstrapTeacher
+                )
+                if (user != null) {
+                    ensureCloudProfileSynced(user)
+                }
+            }
+        }
+        // Keep teacher flag synced when cloudProfile role loads
+        viewModelScope.launch {
+            cloudProfile.collect { profile ->
+                if (profile != null) {
+                    val bootstrap = _authUser.value?.email.equals("yogwsh231@gmail.com", ignoreCase = true) &&
+                        _authUser.value?.isEmailVerified == true
+                    _cloudAuthState.value = _cloudAuthState.value.copy(
+                        displayName = profile.displayName.ifBlank { _cloudAuthState.value.displayName },
+                        isTeacher = bootstrap || profile.role == "teacher"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ensureCloudProfileSynced(user: FirebaseUser) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val prefs = preferences.value
+            val stats = academyStats.value
+            repo.ensureOrUpdateUserProfile(
+                displayName = user.displayName ?: "Student",
+                classLevel = prefs.academicTrack,
+                section = "",
+                rollNumber = "",
+                preferredLanguage = prefs.explanationLanguage,
+                totalXp = stats.xp,
+                streakDays = stats.streakDays
+            )
+        }
+    }
+
+    fun setAuthLoading(loading: Boolean, message: String? = null) {
+        _cloudAuthState.value = _cloudAuthState.value.copy(
+            isAuthLoading = loading,
+            statusMessage = message ?: _cloudAuthState.value.statusMessage
+        )
+    }
+
+    fun setCloudStatusMessage(message: String?) {
+        _cloudAuthState.value = _cloudAuthState.value.copy(statusMessage = message)
+    }
+
+    fun clearCloudStateForSignOut() {
+        _authUser.value = null
+        _selectedClassroomId.value = null
+        _cloudAuthState.value = CloudAuthUiState(statusMessage = "Signed out. Offline workspace remains available.")
     }
 
     override fun onCleared() {
         localServer.stopServer()
         executionManager.stopExecution()
+        aiStreamJob?.cancel()
         super.onCleared()
     }
 
@@ -142,15 +341,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    // Navigation
     fun navigateTo(destination: PrimaryDestination) {
-        if (destination == PrimaryDestination.MORE) {
-            _uiState.value = _uiState.value.copy(isDrawerOpen = true)
-        } else {
-            _uiState.value = _uiState.value.copy(
-                selectedDestination = destination,
-                secondaryScreen = SecondaryScreen.NONE
-            )
-        }
+        _uiState.value = _uiState.value.copy(
+            selectedDestination = destination,
+            secondaryScreen = SecondaryScreen.NONE
+        )
     }
 
     fun openSecondary(screen: SecondaryScreen) {
@@ -165,6 +361,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         _uiState.value = _uiState.value.copy(isDrawerOpen = open)
     }
 
+    // Projects & Files
     fun selectProject(project: ProjectEntity, openEditor: Boolean = true) {
         viewModelScope.launch {
             workspaceRepo.touchProject(project.id)
@@ -179,7 +376,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             if (entry.isFile) {
                 openFileInEditor(entry.absolutePath, null, switchToEditor = openEditor)
             } else if (openEditor) {
-                navigateTo(PrimaryDestination.EDITOR)
+                openSecondary(SecondaryScreen.EDITOR)
             }
         }
     }
@@ -241,8 +438,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 _uiState.value = _uiState.value.copy(
                     tabs = tabs,
                     activeTabIndex = existingIdx,
-                    selectedDestination = if (switchToEditor) PrimaryDestination.EDITOR else _uiState.value.selectedDestination,
-                    secondaryScreen = if (switchToEditor) SecondaryScreen.NONE else _uiState.value.secondaryScreen
+                    secondaryScreen = if (switchToEditor) SecondaryScreen.EDITOR else _uiState.value.secondaryScreen
                 )
             } else {
                 val content = fileManager.readFile(filePath)
@@ -258,8 +454,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 _uiState.value = _uiState.value.copy(
                     tabs = updatedTabs,
                     activeTabIndex = updatedTabs.lastIndex,
-                    selectedDestination = if (switchToEditor) PrimaryDestination.EDITOR else _uiState.value.selectedDestination,
-                    secondaryScreen = if (switchToEditor) SecondaryScreen.NONE else _uiState.value.secondaryScreen
+                    secondaryScreen = if (switchToEditor) SecondaryScreen.EDITOR else _uiState.value.secondaryScreen
                 )
             }
             _uiState.value.activeProject?.let { proj ->
@@ -364,6 +559,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             LanguageId.CSS -> "/* Stylesheet */\nbody {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n}\n"
             LanguageId.JAVASCRIPT -> "// JavaScript ES6+\nconsole.log('Hello from PyStudio');\n"
             LanguageId.JSON -> "{\n  \"name\": \"pystudio\"\n}\n"
+            LanguageId.SQL -> "SELECT * FROM students ORDER BY marks DESC;\n"
             else -> "# New Python script\n"
         }
         viewModelScope.launch {
@@ -483,12 +679,12 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             previewWebActiveProject()
             return
         }
-
-        if (!debugMode) {
-            navigateTo(PrimaryDestination.TERMINAL)
-        } else {
-            navigateTo(PrimaryDestination.EDITOR)
+        if (!debugMode && tab.language == LanguageId.SQL) {
+            openSecondary(SecondaryScreen.SQL_STUDIO)
+            return
         }
+
+        openSecondary(if (!debugMode) SecondaryScreen.TERMINAL else SecondaryScreen.EDITOR)
 
         executionManager.runScript(
             source = code,
@@ -514,9 +710,13 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
                 )
                 return@launch
             }
+            if (project.entryFile.endsWith(".sql", ignoreCase = true)) {
+                openSecondary(SecondaryScreen.SQL_STUDIO)
+                return@launch
+            }
             val entry = File(project.rootPath, project.entryFile)
             val source = if (entry.isFile) fileManager.readFile(entry.absolutePath) else ""
-            navigateTo(PrimaryDestination.TERMINAL)
+            openSecondary(SecondaryScreen.TERMINAL)
             executionManager.runScript(
                 source = source,
                 fileName = project.entryFile,
@@ -532,7 +732,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
 
     fun runQuickSnippet(code: String) {
         val workDir = _uiState.value.activeProject?.let { File(it.rootPath) } ?: fileManager.workspaceRoot
-        navigateTo(PrimaryDestination.TERMINAL)
+        openSecondary(SecondaryScreen.TERMINAL)
         executionManager.runScript(
             source = code,
             fileName = "scratch.py",
@@ -580,9 +780,16 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // Academy & Notebook
-    fun markLessonCompleted(lessonId: String, code: String, xpReward: Int = 25) {
-        viewModelScope.launch { workspaceRepo.markLessonCompleted(lessonId, code, xpReward) }
+    // Academy, Practicals, SQL History, Bookmarks & Notebook
+    fun markLessonCompleted(lessonId: String, code: String, xpReward: Int = 25, courseId: String = "python", score: Int = 100) {
+        viewModelScope.launch {
+            workspaceRepo.markLessonCompleted(lessonId, code, xpReward, courseId, score)
+            val repo = cloudRepo
+            if (_authUser.value != null && repo != null) {
+                val res = repo.syncLessonProgress(lessonId, courseId, true, score, xpReward, code)
+                if (res.isSuccess) workspaceRepo.markLessonSynced(lessonId)
+            }
+        }
     }
 
     fun recordAcademyMistake(title: String, details: String, code: String, language: String) {
@@ -602,6 +809,7 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     fun updateAcademyPrefs(gamificationEnabled: Boolean?, explanationLanguage: String?) {
         viewModelScope.launch {
             workspaceRepo.updateAcademyPrefs(gamificationEnabled, explanationLanguage)
+            if (explanationLanguage != null) prefsRepo.setExplanationLanguage(explanationLanguage)
         }
     }
 
@@ -613,7 +821,231 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { workspaceRepo.deleteNote(id) }
     }
 
-    // Settings updates
+    fun savePractical(record: PracticalRecordEntity) {
+        viewModelScope.launch { workspaceRepo.savePractical(record) }
+    }
+
+    fun deletePractical(record: PracticalRecordEntity) {
+        viewModelScope.launch { workspaceRepo.deletePractical(record.id) }
+    }
+
+    fun syncPractical(record: PracticalRecordEntity) {
+        val repo = cloudRepo ?: return
+        if (_authUser.value == null) return
+        viewModelScope.launch {
+            val res = repo.syncPractical(
+                practicalDocId = "prac_${record.classLevel}_${record.programNumber}_${record.id}",
+                title = record.title,
+                classLevel = record.classLevel,
+                aim = record.aim,
+                algorithm = record.algorithm,
+                sourceCode = record.sourceCode,
+                output = record.output,
+                remarks = record.remarks
+            )
+            if (res.isSuccess) {
+                workspaceRepo.savePractical(record.copy(syncedToCloud = true))
+            }
+        }
+    }
+
+    fun recordSqlHistory(dbName: String, query: String, rowCount: Int, durationMs: Long, success: Boolean) {
+        viewModelScope.launch {
+            workspaceRepo.insertSqlHistory(
+                SqlHistoryEntity(
+                    dbName = dbName,
+                    query = query,
+                    rowCount = rowCount,
+                    durationMs = durationMs,
+                    success = success
+                )
+            )
+        }
+    }
+
+    fun toggleResourceBookmark(resourceId: String, title: String, category: String) {
+        val currently = resourceId in bookmarkedResourceIds.value
+        viewModelScope.launch {
+            workspaceRepo.toggleBookmark(resourceId, title, category, currently)
+        }
+    }
+
+    // Notifications
+    fun markNotificationRead(id: String) {
+        viewModelScope.launch {
+            if (id.startsWith("cloud_")) {
+                cloudRepo?.markCloudNotificationRead(id.removePrefix("cloud_"))
+            } else {
+                workspaceRepo.markNotificationRead(id)
+            }
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch {
+            workspaceRepo.markAllNotificationsRead()
+            notifications.value.filter { it.id.startsWith("cloud_") && !it.read }.forEach {
+                cloudRepo?.markCloudNotificationRead(it.id.removePrefix("cloud_"))
+            }
+        }
+    }
+
+    // Cloud Classroom Actions
+    fun selectClassroom(classroom: CloudClassroom) {
+        _selectedClassroomId.value = classroom.id
+    }
+
+    fun joinClassroomByCode(code: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.joinClassroomByCode(code)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Joined ${it.classroomName}!" },
+                    onFailure = { it.message ?: "Could not join classroom." }
+                )
+            )
+        }
+    }
+
+    fun createClassroomAsTeacher(name: String, classLevel: String, section: String, joinCode: String, description: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.createClassroomAsTeacher(name, classLevel, section, joinCode, description)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Classroom '$name' created with join code ${joinCode.uppercase()}." },
+                    onFailure = { it.message ?: "Only verified teachers can create classrooms." }
+                )
+            )
+        }
+    }
+
+    fun submitAssignment(classroomId: String, assignmentId: String, sourceCode: String, runtimeOutput: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.submitAssignment(classroomId, assignmentId, sourceCode, runtimeOutput)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Assignment submitted cleanly." },
+                    onFailure = { it.message ?: "Submission failed." }
+                )
+            )
+        }
+    }
+
+    fun askDoubt(classroomId: String, lessonTitle: String, question: String, codeSnippet: String) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.askDoubt(classroomId, lessonTitle, question, codeSnippet)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Private doubt sent to your teacher." },
+                    onFailure = { it.message ?: "Could not send doubt." }
+                )
+            )
+        }
+    }
+
+    fun saveCloudProfile(displayName: String, classLevel: String, section: String, rollNumber: String) {
+        viewModelScope.launch {
+            prefsRepo.setAcademicTrack(classLevel)
+            val repo = cloudRepo
+            if (_authUser.value != null && repo != null) {
+                val stats = academyStats.value
+                val res = repo.ensureOrUpdateUserProfile(
+                    displayName = displayName,
+                    classLevel = classLevel,
+                    section = section,
+                    rollNumber = rollNumber,
+                    preferredLanguage = preferences.value.explanationLanguage,
+                    totalXp = stats.xp,
+                    streakDays = stats.streakDays
+                )
+                _cloudAuthState.value = _cloudAuthState.value.copy(
+                    statusMessage = res.fold(
+                        onSuccess = { "Profile saved to cloud." },
+                        onFailure = { it.message ?: "Profile sync failed." }
+                    )
+                )
+            }
+        }
+    }
+
+    fun syncAllProgressToCloud() {
+        val repo = cloudRepo ?: return
+        val user = _authUser.value ?: return
+        viewModelScope.launch {
+            ensureCloudProfileSynced(user)
+            var synced = 0
+            allLessonProgress.value.filter { it.completed && !it.syncedToCloud }.forEach { lp ->
+                val res = repo.syncLessonProgress(lp.lessonId, lp.courseId, true, lp.score, 25, lp.savedCode)
+                if (res.isSuccess) {
+                    workspaceRepo.markLessonSynced(lp.lessonId)
+                    synced++
+                }
+            }
+            practicals.value.filter { !it.syncedToCloud }.forEach { prac ->
+                val res = repo.syncPractical(
+                    practicalDocId = "prac_${prac.classLevel}_${prac.programNumber}_${prac.id}",
+                    title = prac.title,
+                    classLevel = prac.classLevel,
+                    aim = prac.aim,
+                    algorithm = prac.algorithm,
+                    sourceCode = prac.sourceCode,
+                    output = prac.output,
+                    remarks = prac.remarks
+                )
+                if (res.isSuccess) {
+                    workspaceRepo.savePractical(prac.copy(syncedToCloud = true))
+                    synced++
+                }
+            }
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = if (synced > 0) "Synced $synced local item(s) to cloud." else "Everything is already synced."
+            )
+        }
+    }
+
+    // Optional Firebase AI Logic Study Helper
+    fun submitAiPrompt(prompt: String, includeActiveCode: Boolean) {
+        val activeTab = _uiState.value.tabs.getOrNull(_uiState.value.activeTabIndex)
+        val combinedPrompt = buildString {
+            append(prompt.trim())
+            if (includeActiveCode && activeTab != null && activeTab.value.text.isNotBlank()) {
+                append("\n\nActive file (${activeTab.fileName}):\n```\n")
+                append(activeTab.value.text.take(6000))
+                append("\n```")
+            }
+        }
+        aiStreamJob?.cancel()
+        _aiUiState.value = AiUiState.Loading
+        aiStreamJob = viewModelScope.launch {
+            val res = aiRepo.streamAssistance(
+                prompt = combinedPrompt,
+                explanationLanguage = preferences.value.explanationLanguage,
+                onChunk = { partial -> _aiUiState.value = AiUiState.Streaming(partial) }
+            )
+            _aiUiState.value = res.fold(
+                onSuccess = { AiUiState.Success(it) },
+                onFailure = { AiUiState.Error(it.message ?: "AI Tutor request failed.") }
+            )
+        }
+    }
+
+    // Onboarding & Settings
+    fun completeOnboarding(mode: String, language: String, track: String) {
+        viewModelScope.launch {
+            prefsRepo.completeOnboarding(mode, language, track)
+            workspaceRepo.updateAcademyPrefs(null, language)
+            when (mode) {
+                "CLASSROOM" -> navigateTo(PrimaryDestination.CLASSROOM)
+                "INDEPENDENT" -> navigateTo(PrimaryDestination.LEARN)
+                else -> navigateTo(PrimaryDestination.HOME)
+            }
+        }
+    }
+
     fun setThemeMode(m: IdeThemeMode) = viewModelScope.launch { prefsRepo.setThemeMode(m) }
     fun setAccentPreset(a: AccentPreset) = viewModelScope.launch { prefsRepo.setAccentPreset(a) }
     fun setGlassIntensity(v: Float) = viewModelScope.launch { prefsRepo.setGlassIntensity(v) }
@@ -629,6 +1061,11 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     fun setHapticFeedback(v: Boolean) = viewModelScope.launch { prefsRepo.setHapticFeedback(v) }
     fun setCodingToolbar(v: Boolean) = viewModelScope.launch { prefsRepo.setShowCodingToolbar(v) }
     fun setAutoSave(v: Boolean) = viewModelScope.launch { prefsRepo.setAutoSave(v) }
+    fun setAcademicTrack(track: String) = viewModelScope.launch { prefsRepo.setAcademicTrack(track) }
+    fun setTtsNarration(v: Boolean) = viewModelScope.launch { prefsRepo.setTtsNarration(v) }
+    fun setAiConsent(v: Boolean) = viewModelScope.launch { prefsRepo.setAiConsent(v) }
+    fun setBrowserSearchEngine(engine: String) = viewModelScope.launch { prefsRepo.setBrowserSearchEngine(engine) }
+    fun setExecutionTimeout(sec: Int) = viewModelScope.launch { prefsRepo.setExecutionTimeoutSec(sec) }
 
     fun toggleBreakpoint(filePath: String, line: Int) = executionManager.debugController.toggleBreakpoint(filePath, line)
     fun debugAction(action: DebugAction) = executionManager.debugController.resumeWith(action)

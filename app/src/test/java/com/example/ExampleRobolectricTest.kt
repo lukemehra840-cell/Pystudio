@@ -45,8 +45,8 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("liquid_glass_bottom_nav").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("nav_editor").performClick()
+        composeTestRule.onNodeWithTag("nav_learn").performClick()
         composeTestRule.waitForIdle()
-        assertEquals(PrimaryDestination.EDITOR, selected)
+        assertEquals(PrimaryDestination.LEARN, selected)
     }
 }

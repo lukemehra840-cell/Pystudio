@@ -4,9 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 enum class IdeThemeMode(val displayName: String, val isDark: Boolean) {
-    LIQUID_GLASS_DARK("Liquid Glass Dark", true),
-    LIQUID_GLASS_LIGHT("Liquid Glass Light", false),
-    AMOLED_BLACK("AMOLED Black", true),
+    AMOLED_BLACK("Pure Black Dark", true),
+    LIQUID_GLASS_LIGHT("Pure White Light", false),
+    LIQUID_GLASS_DARK("Obsidian Glass", true),
     VSCODE_DARK("VS Code Dark", true),
     MONOKAI("Monokai Pro", true),
     DRACULA("Dracula", true),
@@ -14,12 +14,12 @@ enum class IdeThemeMode(val displayName: String, val isDark: Boolean) {
 }
 
 enum class AccentPreset(val displayName: String, val color: Color) {
-    ICE_BLUE("Arctic Blue", Color(0xFF5AC8FA)),
-    SAPPHIRE("Sapphire", Color(0xFF4F8CFF)),
-    EMERALD("Python Emerald", Color(0xFF34D399)),
-    AMBER("Warm Amber", Color(0xFFFBBF24)),
-    CORAL("Titanium Rose", Color(0xFFFB7185)),
-    SILVER("Liquid Silver", Color(0xFFD1D9E6))
+    SAPPHIRE("System Blue", Color(0xFF0A84FF)),
+    ICE_BLUE("Arctic Sky", Color(0xFF5AC8FA)),
+    EMERALD("Python Green", Color(0xFF30D158)),
+    AMBER("Warm Amber", Color(0xFFFF9F0A)),
+    CORAL("Editorial Rose", Color(0xFFFF375F)),
+    SILVER("Titanium", Color(0xFFA1A1AA))
 }
 
 @Immutable
@@ -72,97 +72,97 @@ data class GlassTokens(
 
 @Immutable
 data class GlassVisualSettings(
-    val glassIntensity: Float = 0.72f,
-    val blurStrength: Float = 22f,
+    val glassIntensity: Float = 0.68f,
+    val blurStrength: Float = 20f,
     val reducedTransparency: Boolean = false,
     val reducedMotion: Boolean = false,
     val highContrast: Boolean = false
 )
 
 fun syntaxColorsFor(mode: IdeThemeMode): SyntaxColors = when (mode) {
+    IdeThemeMode.AMOLED_BLACK -> SyntaxColors(
+        editorBackground = Color(0xFF000000),
+        gutterBackground = Color(0xFF08080A),
+        activeLineBackground = Color(0xFF141416),
+        lineNumber = Color(0xFF636366),
+        activeLineNumber = Color(0xFFFFFFFF),
+        plainText = Color(0xFFF5F5F7),
+        keyword = Color(0xFF64D2FF),
+        builtin = Color(0xFFBF5AF2),
+        string = Color(0xFF30D158),
+        number = Color(0xFFFFD60A),
+        comment = Color(0xFF8E8E93),
+        functionName = Color(0xFF0A84FF),
+        className = Color(0xFFFF9F0A),
+        decorator = Color(0xFFFF375F),
+        operator = Color(0xFFAEAEB2),
+        punctuation = Color(0xFFD1D1D6),
+        errorUnderline = Color(0xFFFF453A),
+        warningUnderline = Color(0xFFFFD60A),
+        breakpointColor = Color(0xFFFF453A),
+        debugLineHighlight = Color(0x33FFD60A),
+        selectionBackground = Color(0x330A84FF),
+        cursorColor = Color(0xFFFFFFFF),
+        terminalSuccess = Color(0xFF30D158),
+        terminalError = Color(0xFFFF453A),
+        terminalPrompt = Color(0xFF64D2FF),
+        terminalInfo = Color(0xFF8E8E93)
+    )
+    IdeThemeMode.LIQUID_GLASS_LIGHT -> SyntaxColors(
+        editorBackground = Color(0xFFFFFFFF),
+        gutterBackground = Color(0xFFF2F2F7),
+        activeLineBackground = Color(0x0D000000),
+        lineNumber = Color(0xFF8E8E93),
+        activeLineNumber = Color(0xFF111111),
+        plainText = Color(0xFF111111),
+        keyword = Color(0xFF0066CC),
+        builtin = Color(0xFF7B2CBF),
+        string = Color(0xFF1B7F37),
+        number = Color(0xFFB45309),
+        comment = Color(0xFF6E6E73),
+        functionName = Color(0xFF0055B8),
+        className = Color(0xFF9A3412),
+        decorator = Color(0xFFC2185B),
+        operator = Color(0xFF48484A),
+        punctuation = Color(0xFF3A3A3C),
+        errorUnderline = Color(0xFFD70015),
+        warningUnderline = Color(0xFFB25000),
+        breakpointColor = Color(0xFFD70015),
+        debugLineHighlight = Color(0x33FF9F0A),
+        selectionBackground = Color(0x280A84FF),
+        cursorColor = Color(0xFF0A84FF),
+        terminalSuccess = Color(0xFF1B7F37),
+        terminalError = Color(0xFFD70015),
+        terminalPrompt = Color(0xFF0066CC),
+        terminalInfo = Color(0xFF6E6E73)
+    )
     IdeThemeMode.LIQUID_GLASS_DARK -> SyntaxColors(
-        editorBackground = Color(0xFF0A0E17),
-        gutterBackground = Color(0xFF080B13),
-        activeLineBackground = Color(0x1A60A5FA),
-        lineNumber = Color(0xFF56637A),
-        activeLineNumber = Color(0xFFD8E4F8),
-        plainText = Color(0xFFE6EDF7),
-        keyword = Color(0xFF7DD3FC),
-        builtin = Color(0xFF93C5FD),
+        editorBackground = Color(0xFF0B0B0D),
+        gutterBackground = Color(0xFF08080A),
+        activeLineBackground = Color(0x16FFFFFF),
+        lineNumber = Color(0xFF636366),
+        activeLineNumber = Color(0xFFE5E5EA),
+        plainText = Color(0xFFF2F2F7),
+        keyword = Color(0xFF64D2FF),
+        builtin = Color(0xFFA5B4FC),
         string = Color(0xFF86EFAC),
         number = Color(0xFFFCD34D),
-        comment = Color(0xFF64748B),
+        comment = Color(0xFF71717A),
         functionName = Color(0xFF60A5FA),
         className = Color(0xFFFDE68A),
         decorator = Color(0xFFC4B5FD),
-        operator = Color(0xFF94A3B8),
-        punctuation = Color(0xFFCBD5E1),
-        errorUnderline = Color(0xFFF87171),
-        warningUnderline = Color(0xFFFBBF24),
-        breakpointColor = Color(0xFFEF4444),
-        debugLineHighlight = Color(0x33FBBF24),
-        selectionBackground = Color(0x4438BDF8),
-        cursorColor = Color(0xFF5AC8FA),
-        terminalSuccess = Color(0xFF4ADE80),
-        terminalError = Color(0xFFF87171),
-        terminalPrompt = Color(0xFF5AC8FA),
-        terminalInfo = Color(0xFF94A3B8)
-    )
-    IdeThemeMode.LIQUID_GLASS_LIGHT -> SyntaxColors(
-        editorBackground = Color(0xFFF8FAFD),
-        gutterBackground = Color(0xFFF1F5FA),
-        activeLineBackground = Color(0x142563EB),
-        lineNumber = Color(0xFF94A3B8),
-        activeLineNumber = Color(0xFF1E293B),
-        plainText = Color(0xFF0F172A),
-        keyword = Color(0xFF0369A1),
-        builtin = Color(0xFF2563EB),
-        string = Color(0xFF15803D),
-        number = Color(0xFFB45309),
-        comment = Color(0xFF64748B),
-        functionName = Color(0xFF1D4ED8),
-        className = Color(0xFF9A3412),
-        decorator = Color(0xFF6D28D9),
-        operator = Color(0xFF475569),
-        punctuation = Color(0xFF334155),
-        errorUnderline = Color(0xFFDC2626),
-        warningUnderline = Color(0xFFD97706),
-        breakpointColor = Color(0xFFDC2626),
-        debugLineHighlight = Color(0x33F59E0B),
-        selectionBackground = Color(0x332563EB),
-        cursorColor = Color(0xFF0284C7),
-        terminalSuccess = Color(0xFF15803D),
-        terminalError = Color(0xFFDC2626),
-        terminalPrompt = Color(0xFF0284C7),
-        terminalInfo = Color(0xFF64748B)
-    )
-    IdeThemeMode.AMOLED_BLACK -> SyntaxColors(
-        editorBackground = Color(0xFF000000),
-        gutterBackground = Color(0xFF040404),
-        activeLineBackground = Color(0x1FFFFFFF),
-        lineNumber = Color(0xFF52525B),
-        activeLineNumber = Color(0xFFFAFAFA),
-        plainText = Color(0xFFF4F4F5),
-        keyword = Color(0xFF7DD3FC),
-        builtin = Color(0xFFA5B4FC),
-        string = Color(0xFF6EE7B7),
-        number = Color(0xFFFDE047),
-        comment = Color(0xFF71717A),
-        functionName = Color(0xFF38BDF8),
-        className = Color(0xFFFDBA74),
-        decorator = Color(0xFFD8B4FE),
         operator = Color(0xFFA1A1AA),
         punctuation = Color(0xFFD4D4D8),
-        errorUnderline = Color(0xFFFB7185),
-        warningUnderline = Color(0xFFFBBF24),
-        breakpointColor = Color(0xFFEF4444),
-        debugLineHighlight = Color(0x33FBBF24),
-        selectionBackground = Color(0x4438BDF8),
-        cursorColor = Color(0xFFFFFFFF),
-        terminalSuccess = Color(0xFF4ADE80),
-        terminalError = Color(0xFFFB7185),
-        terminalPrompt = Color(0xFF38BDF8),
-        terminalInfo = Color(0xFFA1A1AA)
+        errorUnderline = Color(0xFFFF453A),
+        warningUnderline = Color(0xFFFFD60A),
+        breakpointColor = Color(0xFFFF453A),
+        debugLineHighlight = Color(0x33FFD60A),
+        selectionBackground = Color(0x380A84FF),
+        cursorColor = Color(0xFF64D2FF),
+        terminalSuccess = Color(0xFF30D158),
+        terminalError = Color(0xFFFF453A),
+        terminalPrompt = Color(0xFF64D2FF),
+        terminalInfo = Color(0xFF8E8E93)
     )
     IdeThemeMode.VSCODE_DARK -> SyntaxColors(
         editorBackground = Color(0xFF1E1E1E),
@@ -279,56 +279,66 @@ fun syntaxColorsFor(mode: IdeThemeMode): SyntaxColors = when (mode) {
 }
 
 fun glassTokensFor(mode: IdeThemeMode, settings: GlassVisualSettings): GlassTokens {
-    val alphaScale = if (settings.reducedTransparency) 0.96f else settings.glassIntensity.coerceIn(0.45f, 0.95f)
+    val alphaScale = if (settings.reducedTransparency) 0.98f else settings.glassIntensity.coerceIn(0.55f, 0.96f)
     return if (!mode.isDark) {
+        // Pure White Apple-inspired Light Design Tokens
         GlassTokens(
             isDark = false,
-            canvasBackground = Color(0xFFEEF2F8),
-            surfaceGlass = Color(0xFFFFFFFF).copy(alpha = (0.76f * alphaScale + 0.16f).coerceAtMost(0.97f)),
-            surfaceGlassElevated = Color(0xFFFFFFFF).copy(alpha = (0.86f * alphaScale + 0.10f).coerceAtMost(0.99f)),
-            surfaceDrawer = Color(0xFFF4F7FC).copy(alpha = if (settings.reducedTransparency) 0.98f else 0.88f),
-            borderTop = Color(0xFFFFFFFF).copy(alpha = 0.92f),
-            borderBottom = Color(0xFF0F172A).copy(alpha = if (settings.highContrast) 0.24f else 0.10f),
-            specularHighlight = Color(0xFFFFFFFF).copy(alpha = 0.72f),
-            lensTint = Color(0xFFFFFFFF).copy(alpha = 0.82f),
-            lensEdgeGlow = Color(0xFF0284C7).copy(alpha = 0.25f),
-            scrimColor = Color(0xFF0F172A).copy(alpha = 0.28f),
-            dividerColor = Color(0xFF0F172A).copy(alpha = if (settings.highContrast) 0.20f else 0.08f),
-            subtleText = Color(0xFF475569),
-            strongText = Color(0xFF0F172A)
+            canvasBackground = Color(0xFFFFFFFF),
+            surfaceGlass = Color(0xFFF2F2F7).copy(alpha = if (settings.reducedTransparency) 1f else (0.86f * alphaScale + 0.10f).coerceAtMost(0.98f)),
+            surfaceGlassElevated = Color(0xFFFFFFFF).copy(alpha = if (settings.reducedTransparency) 1f else 0.96f),
+            surfaceDrawer = Color(0xFFF8F8FA).copy(alpha = if (settings.reducedTransparency) 0.99f else 0.94f),
+            borderTop = Color(0xFF000000).copy(alpha = if (settings.highContrast) 0.18f else 0.08f),
+            borderBottom = Color(0xFF000000).copy(alpha = if (settings.highContrast) 0.22f else 0.08f),
+            specularHighlight = Color(0xFFFFFFFF).copy(alpha = 0.85f),
+            lensTint = Color(0xFFFFFFFF).copy(alpha = 0.95f),
+            lensEdgeGlow = Color(0xFF000000).copy(alpha = 0.08f),
+            scrimColor = Color(0xFF000000).copy(alpha = 0.28f),
+            dividerColor = Color(0xFF000000).copy(alpha = if (settings.highContrast) 0.18f else 0.08f),
+            subtleText = Color(0xFF6E6E73),
+            strongText = Color(0xFF111111)
         )
     } else {
-        val baseSurface = when (mode) {
-            IdeThemeMode.AMOLED_BLACK -> Color(0xFF0A0A0C)
-            IdeThemeMode.VSCODE_DARK -> Color(0xFF202124)
-            IdeThemeMode.MONOKAI -> Color(0xFF262721)
-            IdeThemeMode.DRACULA -> Color(0xFF242632)
-            IdeThemeMode.NORD -> Color(0xFF292E39)
-            else -> Color(0xFF101624)
-        }
+        // Pure Black AMOLED & Neutral Dark Surfaces (zero blue glowing borders)
         val canvas = when (mode) {
             IdeThemeMode.AMOLED_BLACK -> Color(0xFF000000)
             IdeThemeMode.VSCODE_DARK -> Color(0xFF181818)
             IdeThemeMode.MONOKAI -> Color(0xFF1E1F1A)
             IdeThemeMode.DRACULA -> Color(0xFF1E202B)
             IdeThemeMode.NORD -> Color(0xFF242933)
-            else -> Color(0xFF070A12)
+            else -> Color(0xFF050507)
+        }
+        val secondarySurface = when (mode) {
+            IdeThemeMode.AMOLED_BLACK -> Color(0xFF111111)
+            IdeThemeMode.VSCODE_DARK -> Color(0xFF222222)
+            IdeThemeMode.MONOKAI -> Color(0xFF272822)
+            IdeThemeMode.DRACULA -> Color(0xFF282A36)
+            IdeThemeMode.NORD -> Color(0xFF2E3440)
+            else -> Color(0xFF131316)
+        }
+        val elevatedSurface = when (mode) {
+            IdeThemeMode.AMOLED_BLACK -> Color(0xFF1C1C1E)
+            IdeThemeMode.VSCODE_DARK -> Color(0xFF2B2B2B)
+            IdeThemeMode.MONOKAI -> Color(0xFF32332B)
+            IdeThemeMode.DRACULA -> Color(0xFF313442)
+            IdeThemeMode.NORD -> Color(0xFF363D4B)
+            else -> Color(0xFF1E1E22)
         }
         GlassTokens(
             isDark = true,
             canvasBackground = canvas,
-            surfaceGlass = baseSurface.copy(alpha = (0.58f * alphaScale + 0.16f).coerceAtMost(0.96f)),
-            surfaceGlassElevated = baseSurface.copy(alpha = (0.72f * alphaScale + 0.16f).coerceAtMost(0.98f)),
-            surfaceDrawer = canvas.copy(alpha = if (settings.reducedTransparency) 0.98f else 0.84f),
-            borderTop = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.34f else 0.18f),
-            borderBottom = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.18f else 0.06f),
-            specularHighlight = Color(0xFFFFFFFF).copy(alpha = 0.22f),
-            lensTint = Color(0xFFFFFFFF).copy(alpha = 0.14f),
-            lensEdgeGlow = Color(0xFF93C5FD).copy(alpha = 0.35f),
-            scrimColor = Color(0xFF000000).copy(alpha = 0.56f),
-            dividerColor = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.22f else 0.09f),
-            subtleText = Color(0xFF94A3B8),
-            strongText = Color(0xFFF1F5F9)
+            surfaceGlass = secondarySurface.copy(alpha = if (settings.reducedTransparency) 1f else (0.84f * alphaScale + 0.12f).coerceAtMost(0.98f)),
+            surfaceGlassElevated = elevatedSurface.copy(alpha = if (settings.reducedTransparency) 1f else (0.88f * alphaScale + 0.10f).coerceAtMost(0.98f)),
+            surfaceDrawer = Color(0xFF111113).copy(alpha = if (settings.reducedTransparency) 0.99f else 0.93f),
+            borderTop = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.24f else 0.11f),
+            borderBottom = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.14f else 0.05f),
+            specularHighlight = Color(0xFFFFFFFF).copy(alpha = 0.14f),
+            lensTint = Color(0xFFFFFFFF).copy(alpha = 0.13f),
+            lensEdgeGlow = Color(0xFFFFFFFF).copy(alpha = 0.16f),
+            scrimColor = Color(0xFF000000).copy(alpha = 0.62f),
+            dividerColor = Color(0xFFFFFFFF).copy(alpha = if (settings.highContrast) 0.20f else 0.09f),
+            subtleText = Color(0xFF98989F),
+            strongText = Color(0xFFFFFFFF)
         )
     }
 }

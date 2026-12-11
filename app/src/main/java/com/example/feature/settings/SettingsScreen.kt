@@ -1,5 +1,6 @@
 package com.example.feature.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.designsystem.AccentPreset
@@ -53,8 +55,8 @@ import com.example.core.designsystem.IdeThemeMode
 import com.example.core.designsystem.JetBrainsMonoFontFamily
 import com.example.core.designsystem.LocalAccentColor
 import com.example.core.designsystem.LocalGlassTokens
+import com.example.core.glass.LiquidGlassCard
 import com.example.core.glass.LiquidGlassPill
-import com.example.core.glass.LiquidGlassSurface
 import com.example.core.storage.UserPreferences
 import org.json.JSONObject
 
@@ -76,9 +78,16 @@ fun SettingsScreen(
     onHapticChange: (Boolean) -> Unit,
     onCodingToolbarChange: (Boolean) -> Unit,
     onAutoSaveChange: (Boolean) -> Unit,
+    onTtsNarrationChange: (Boolean) -> Unit = {},
+    onAiConsentChange: (Boolean) -> Unit = {},
+    onBrowserSearchEngineChange: (String) -> Unit = {},
+    onExecutionTimeoutChange: (Int) -> Unit = {},
+    onOpenPermissions: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler(onBack = onBack)
+
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
 
@@ -103,6 +112,10 @@ fun SettingsScreen(
         put("editor.smartKeyboard", p.showCodingToolbar)
         put("files.autoSave", p.autoSave)
         put("haptics.enabled", p.hapticFeedback)
+        put("academy.ttsNarration", p.ttsNarrationEnabled)
+        put("ai.assistantConsented", p.aiAssistantConsented)
+        put("browser.searchEngine", p.browserSearchEngine)
+        put("runtime.timeoutSeconds", p.executionTimeoutSec)
     }.toString(2)
 
     LaunchedEffect(preferences, showJsonView) {
@@ -119,41 +132,37 @@ fun SettingsScreen(
 
     Box(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
+                .widthIn(max = 780.dp)
                 .testTag("settings_list")
         ) {
             item {
-                LiquidGlassSurface(cornerRadius = 16.dp, elevated = true, modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.strongText)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Settings", style = MaterialTheme.typography.titleMedium, color = tokens.strongText, fontWeight = FontWeight.Bold)
+                        Text("Appearance, Editor, Runtime, Learning & Cloud", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
+                    }
+                    LiquidGlassPill(
+                        onClick = { showJsonView = !showJsonView },
+                        highlighted = showJsonView,
+                        modifier = Modifier.height(34.dp).testTag("settings_json_toggle")
                     ) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tokens.strongText)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Appearance & IDE Settings", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
-                            Text("Searchable settings & settings.json", style = MaterialTheme.typography.labelSmall, color = accent)
-                        }
-                        LiquidGlassPill(
-                            onClick = { showJsonView = !showJsonView },
-                            highlighted = showJsonView,
-                            modifier = Modifier.height(34.dp).testTag("settings_json_toggle")
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(Icons.Rounded.DataObject, contentDescription = "Toggle settings.json", tint = accent, modifier = Modifier.size(15.dp))
-                                Text(if (showJsonView) "UI View" else "JSON", fontSize = 11.sp, color = tokens.strongText)
-                            }
+                            Icon(Icons.Rounded.DataObject, contentDescription = "Toggle settings.json", tint = accent, modifier = Modifier.size(15.dp))
+                            Text(if (showJsonView) "UI" else "JSON", fontSize = 11.sp, color = tokens.strongText)
                         }
                     }
                 }
@@ -161,8 +170,8 @@ fun SettingsScreen(
 
             if (showJsonView) {
                 item {
-                    LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("settings.json", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                             OutlinedTextField(
                                 value = jsonDraft,
@@ -176,7 +185,7 @@ fun SettingsScreen(
                                 Text(
                                     msg,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (msg.startsWith("Applied")) Color(0xFF10B981) else Color(0xFFEF4444)
+                                    color = if (msg.startsWith("Applied")) Color(0xFF30D158) else Color(0xFFFF453A)
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,15 +212,17 @@ fun SettingsScreen(
                                             if (obj.has("editor.smartKeyboard")) onCodingToolbarChange(obj.getBoolean("editor.smartKeyboard"))
                                             if (obj.has("files.autoSave")) onAutoSaveChange(obj.getBoolean("files.autoSave"))
                                             if (obj.has("haptics.enabled")) onHapticChange(obj.getBoolean("haptics.enabled"))
+                                            if (obj.has("academy.ttsNarration")) onTtsNarrationChange(obj.getBoolean("academy.ttsNarration"))
+                                            if (obj.has("ai.assistantConsented")) onAiConsentChange(obj.getBoolean("ai.assistantConsented"))
+                                            if (obj.has("browser.searchEngine")) onBrowserSearchEngineChange(obj.getString("browser.searchEngine"))
+                                            if (obj.has("runtime.timeoutSeconds")) onExecutionTimeoutChange(obj.getInt("runtime.timeoutSeconds").coerceIn(5, 120))
                                             jsonStatus = "Applied settings.json successfully."
                                         } catch (e: Exception) {
                                             jsonStatus = "Invalid JSON: ${e.message}"
                                         }
                                     },
                                     modifier = Modifier.testTag("settings_json_apply_btn")
-                                ) {
-                                    Text("Apply JSON")
-                                }
+                                ) { Text("Apply JSON") }
                                 OutlinedButton(
                                     onClick = {
                                         val defaults = UserPreferences()
@@ -230,11 +241,14 @@ fun SettingsScreen(
                                         onCodingToolbarChange(defaults.showCodingToolbar)
                                         onAutoSaveChange(defaults.autoSave)
                                         onHapticChange(defaults.hapticFeedback)
+                                        onTtsNarrationChange(defaults.ttsNarrationEnabled)
+                                        onBrowserSearchEngineChange(defaults.browserSearchEngine)
+                                        onExecutionTimeoutChange(defaults.executionTimeoutSec)
                                         jsonStatus = "Applied default configuration."
                                     }
                                 ) {
                                     Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text(" Reset Defaults")
+                                    Text(" Reset")
                                 }
                             }
                         }
@@ -245,7 +259,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search settings (e.g. font, blur, theme, wrap)...", fontSize = 12.sp) },
+                        placeholder = { Text("Search settings (theme, font, AI, browser, permissions)...", fontSize = 12.sp) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -253,12 +267,12 @@ fun SettingsScreen(
                     )
                 }
 
-                // Themes Selector
+                // Appearance
                 if (matches("theme", "accent", "color", "dark", "light", "amoled", "monokai", "dracula", "nord")) {
                     item {
-                        LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("IDE Theme", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Appearance", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -268,7 +282,7 @@ fun SettingsScreen(
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .background(if (selected) accent.copy(alpha = 0.2f) else tokens.surfaceGlass)
+                                                .background(if (selected) accent.copy(alpha = 0.16f) else tokens.canvasBackground)
                                                 .border(1.dp, if (selected) accent else tokens.dividerColor, RoundedCornerShape(12.dp))
                                                 .clickable { onSelectTheme(mode) }
                                                 .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -278,7 +292,6 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
-
                                 Text("Accent Color", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     AccentPreset.entries.forEach { preset ->
@@ -299,50 +312,79 @@ fun SettingsScreen(
                     }
                 }
 
-                // Liquid Glass Optics
-                if (matches("glass", "blur", "transparency", "motion", "contrast", "optics")) {
+                // Liquid Glass & Accessibility
+                if (matches("glass", "blur", "transparency", "motion", "contrast", "accessibility")) {
                     item {
-                        LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Liquid Glass Optics", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Liquid Glass & Accessibility", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                                 SliderRow("Glass Intensity", "${(preferences.glassIntensity * 100).toInt()}%", preferences.glassIntensity, 0.35f..1f, onGlassIntensityChange)
                                 SliderRow("Backdrop Blur", "${preferences.blurStrength.toInt()} dp", preferences.blurStrength, 0f..36f, onBlurStrengthChange)
-                                ToggleRow("Reduced Transparency", "Use opaque readable fallbacks", preferences.reducedTransparency, onReducedTransparencyChange)
-                                ToggleRow("Reduced Motion", "Minimize spring & morphing physics", preferences.reducedMotion, onReducedMotionChange)
-                                ToggleRow("High Contrast Borders", "Crisper glass edges for readability", preferences.highContrast, onHighContrastChange)
+                                ToggleRow("Reduced Transparency", "Opaque solid surfaces for high legibility", preferences.reducedTransparency, onReducedTransparencyChange)
+                                ToggleRow("Reduced Motion", "Minimize spring & lens animation", preferences.reducedMotion, onReducedMotionChange)
+                                ToggleRow("High Contrast Borders", "Crisper neutral outlines", preferences.highContrast, onHighContrastChange)
                             }
                         }
                     }
                 }
 
-                // Editor & Terminal Preferences
-                if (matches("editor", "terminal", "font", "tab", "indent", "wrap", "line", "keyboard", "save", "haptic")) {
+                // Editor & Runtime
+                if (matches("editor", "terminal", "font", "tab", "wrap", "line", "keyboard", "save", "timeout", "runtime")) {
                     item {
-                        LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Editor & Terminal", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Editor & Runtime", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
                                 SliderRow("Editor Font Size", "${preferences.editorFontSizeSp.toInt()} sp", preferences.editorFontSizeSp, 10f..24f, onEditorFontSizeChange)
                                 SliderRow("Terminal Font Size", "${preferences.terminalFontSizeSp.toInt()} sp", preferences.terminalFontSizeSp, 10f..20f, onTerminalFontSizeChange)
-                                SliderRow("Indent Tab Width", "${preferences.tabWidth} spaces", preferences.tabWidth.toFloat(), 2f..8f) { onTabWidthChange(it.toInt()) }
-                                ToggleRow("Smart Coding Keyboard 2.0", "Language-aware symbols, Emmet & CSS Studio bar", preferences.showCodingToolbar, onCodingToolbarChange)
-                                ToggleRow("Line Numbers & Gutter", "Show line numbers & breakpoint tap gutter", preferences.showLineNumbers, onLineNumbersChange)
-                                ToggleRow("Word Wrap", "Wrap long lines inside editor viewport", preferences.wordWrap, onWordWrapChange)
-                                ToggleRow("Auto-Save Files", "Automatically persist edits & trigger Live Reload", preferences.autoSave, onAutoSaveChange)
-                                ToggleRow("Haptic Feedback", "Subtle tactile tick on glass lens & keys", preferences.hapticFeedback, onHapticChange)
+                                SliderRow("Indent Width", "${preferences.tabWidth} spaces", preferences.tabWidth.toFloat(), 2f..8f) { onTabWidthChange(it.toInt()) }
+                                SliderRow("Execution Timeout", "${preferences.executionTimeoutSec}s", preferences.executionTimeoutSec.toFloat(), 5f..120f) { onExecutionTimeoutChange(it.toInt()) }
+                                ToggleRow("Smart Coding Keyboard", "Language-aware symbols & Emmet bar", preferences.showCodingToolbar, onCodingToolbarChange)
+                                ToggleRow("Line Numbers", "Show line gutter & breakpoint markers", preferences.showLineNumbers, onLineNumbersChange)
+                                ToggleRow("Word Wrap", "Wrap long lines inside viewport", preferences.wordWrap, onWordWrapChange)
+                                ToggleRow("Auto-Save Files", "Persist edits & trigger Live Reload", preferences.autoSave, onAutoSaveChange)
+                                ToggleRow("Haptic Feedback", "Subtle tactile tick on keys & nav lens", preferences.hapticFeedback, onHapticChange)
                             }
                         }
                     }
                 }
 
-                // Runtime Information
-                if (matches("runtime", "engine", "python", "server", "privacy", "offline")) {
+                // Learning, Browser & Optional AI
+                if (matches("learn", "tts", "voice", "ai", "browser", "search", "cloud", "permissions", "privacy")) {
                     item {
-                        LiquidGlassSurface(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Runtime Architecture", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                                Text("Python: Embedded Offline Python 3.12 Runtime & Debugger", style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
-                                Text("Web: Embedded Kotlin HTTP/1.1 + SSE Live Reload Server + Sandboxed Preview", style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
-                                Text("Privacy: 100% offline-first workspace, loopback-only default server, zero account required.", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                        LiquidGlassCard(cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Learning, Browser & Privacy", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                ToggleRow("Voice Narration (Android TTS)", "Read Coding Academy concepts aloud", preferences.ttsNarrationEnabled, onTtsNarrationChange)
+                                ToggleRow("Optional AI Tutor Consent", "Allow sending snippets to Firebase AI Logic when requested", preferences.aiAssistantConsented, onAiConsentChange)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Browser Search Engine", style = MaterialTheme.typography.bodyMedium, color = tokens.strongText)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf("DuckDuckGo", "Google").forEach { engineName ->
+                                            val sel = preferences.browserSearchEngine == engineName
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(if (sel) accent.copy(alpha = 0.16f) else tokens.canvasBackground)
+                                                    .border(0.75.dp, if (sel) accent else tokens.dividerColor, RoundedCornerShape(8.dp))
+                                                    .clickable { onBrowserSearchEngineChange(engineName) }
+                                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(engineName, fontSize = 11.sp, color = if (sel) accent else tokens.subtleText)
+                                            }
+                                        }
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = onOpenPermissions,
+                                    modifier = Modifier.fillMaxWidth().testTag("settings_open_permissions_btn")
+                                ) {
+                                    Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text("  Manage App Permissions & Privacy")
+                                }
                             }
                         }
                     }

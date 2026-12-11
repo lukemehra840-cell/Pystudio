@@ -33,32 +33,39 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Http
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.KeyboardCommandKey
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,9 +73,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,13 +89,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.database.ProjectEntity
 import com.example.core.database.RecentFileEntity
 import com.example.core.designsystem.JetBrainsMonoFontFamily
@@ -112,19 +119,33 @@ enum class PrimaryDestination(
     val testTagName: String
 ) {
     HOME("Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
-    PROJECTS("Projects", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_projects"),
-    EDITOR("Editor", Icons.Rounded.Code, Icons.Outlined.Code, "nav_editor"),
-    TERMINAL("Terminal", Icons.Rounded.Terminal, Icons.Outlined.Terminal, "nav_terminal"),
-    MORE("More", Icons.Rounded.GridView, Icons.Outlined.GridView, "nav_more")
+    LEARN("Learn", Icons.Rounded.School, Icons.Outlined.School, "nav_learn"),
+    WORKSPACE("Workspace", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_workspace"),
+    CLASSROOM("Classroom", Icons.Rounded.Groups, Icons.Outlined.Groups, "nav_classroom"),
+    PROFILE("Profile", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle, "nav_profile")
 }
 
 enum class SecondaryScreen {
-    NONE, LEARNING, NOTEBOOK, BROWSER, SERVERS, API_CLIENT, PACKAGES, SETTINGS
+    NONE,
+    EDITOR,
+    TERMINAL,
+    NOTEBOOK,
+    BROWSER,
+    SERVERS,
+    API_CLIENT,
+    SQL_STUDIO,
+    PRACTICALS,
+    RESOURCES,
+    PROGRESS,
+    NOTIFICATIONS,
+    PACKAGES,
+    PERMISSIONS,
+    SETTINGS
 }
 
 /**
- * Floating Liquid Glass capsule navigation bar with physically-inspired
- * spring-animated refractive selection lens and drag-to-select gesture.
+ * Floating Liquid Glass 4.0 capsule bottom navigation bar for the 5 primary destinations:
+ * Home, Learn, Workspace, Classroom, and Profile.
  */
 @Composable
 fun LiquidGlassBottomNavBar(
@@ -153,26 +174,27 @@ fun LiquidGlassBottomNavBar(
             } else {
                 lensPosition.animateTo(
                     targetValue = targetIndex,
-                    animationSpec = spring(dampingRatio = 0.68f, stiffness = 360f)
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f)
                 )
             }
         }
     }
 
     val travelDelta = abs(lensPosition.value - targetIndex).coerceIn(0f, 1.5f)
-    val stretchFactor = if (settings.reducedMotion) 0f else (travelDelta * 0.45f).coerceIn(0f, 0.45f)
+    val stretchFactor = if (settings.reducedMotion) 0f else (travelDelta * 0.42f).coerceIn(0f, 0.42f)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         LiquidGlassSurface(
             cornerRadius = 32.dp,
             elevated = true,
-            shadowElevation = 14.dp,
+            shadowElevation = 12.dp,
+            useOpticalGlass = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(66.dp)
@@ -181,7 +203,7 @@ fun LiquidGlassBottomNavBar(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .padding(horizontal = 5.dp, vertical = 5.dp)
                     .pointerInput(items) {
                         val slotWidthPx = size.width / items.size.toFloat()
                         var lastSnapped = selectedDestination.ordinal
@@ -194,7 +216,7 @@ fun LiquidGlassBottomNavBar(
                                 scope.launch {
                                     lensPosition.animateTo(
                                         finalIdx.toFloat(),
-                                        spring(dampingRatio = 0.68f, stiffness = 380f)
+                                        spring(dampingRatio = 0.72f, stiffness = 400f)
                                     )
                                 }
                             },
@@ -218,10 +240,9 @@ fun LiquidGlassBottomNavBar(
             ) {
                 val slotWidthDp = maxWidth / items.size
                 val slotWidthPx = with(density) { slotWidthDp.toPx() }
-                val lensWidthDp = slotWidthDp * (1f + stretchFactor * 0.16f)
+                val lensWidthDp = slotWidthDp * (1f + stretchFactor * 0.14f)
                 val extraPx = with(density) { (lensWidthDp - slotWidthDp).toPx() } / 2f
 
-                // Refractive Liquid Glass Selection Lens
                 Box(
                     modifier = Modifier
                         .offset {
@@ -233,7 +254,7 @@ fun LiquidGlassBottomNavBar(
                         .width(lensWidthDp)
                         .fillMaxHeight()
                         .graphicsLayer {
-                            scaleY = 1f - stretchFactor * 0.08f
+                            scaleY = 1f - stretchFactor * 0.06f
                         }
                         .liquidSelectionLens(
                             stretch = stretchFactor,
@@ -243,13 +264,12 @@ fun LiquidGlassBottomNavBar(
                         )
                 )
 
-                // Destination Buttons
                 Row(modifier = Modifier.fillMaxSize()) {
-                    items.forEachIndexed { idx, dest ->
+                    items.forEach { dest ->
                         val isSelected = dest == selectedDestination
                         val iconScale by animateFloatAsState(
-                            targetValue = if (isSelected && !settings.reducedMotion) 1.08f else 0.96f,
-                            animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f),
+                            targetValue = if (isSelected && !settings.reducedMotion) 1.07f else 0.96f,
+                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
                             label = "navIconScale"
                         )
                         Column(
@@ -270,7 +290,7 @@ fun LiquidGlassBottomNavBar(
                             Icon(
                                 imageVector = if (isSelected) dest.selectedIcon else dest.unselectedIcon,
                                 contentDescription = dest.label,
-                                tint = if (isSelected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText,
+                                tint = if (isSelected) accent else tokens.subtleText,
                                 modifier = Modifier
                                     .size(22.dp)
                                     .graphicsLayer { scaleX = iconScale; scaleY = iconScale }
@@ -279,8 +299,9 @@ fun LiquidGlassBottomNavBar(
                             Text(
                                 text = dest.label,
                                 style = MaterialTheme.typography.labelMedium,
+                                fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (isSelected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText.copy(alpha = 0.78f),
+                                color = if (isSelected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText,
                                 maxLines = 1
                             )
                         }
@@ -292,7 +313,7 @@ fun LiquidGlassBottomNavBar(
 }
 
 /**
- * Compact vertical Liquid Glass Navigation Rail for landscape, tablets, foldables, and Samsung DeX.
+ * Adaptive Navigation Rail for landscape, tablets, foldables, and Samsung DeX.
  */
 @Composable
 fun LiquidGlassNavigationRail(
@@ -309,12 +330,13 @@ fun LiquidGlassNavigationRail(
     LiquidGlassSurface(
         cornerRadius = 28.dp,
         elevated = true,
-        shadowElevation = 10.dp,
+        shadowElevation = 8.dp,
+        useOpticalGlass = true,
         modifier = modifier
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
-            .width(74.dp)
+            .width(78.dp)
             .fillMaxHeight()
             .testTag("liquid_glass_nav_rail")
     ) {
@@ -330,7 +352,7 @@ fun LiquidGlassNavigationRail(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(width = 60.dp, height = 56.dp)
+                        .size(width = 64.dp, height = 58.dp)
                         .then(
                             if (selected) Modifier.liquidSelectionLens(0f, tokens.isDark, accent, settings.reducedTransparency)
                             else Modifier
@@ -346,14 +368,15 @@ fun LiquidGlassNavigationRail(
                         Icon(
                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
                             contentDescription = dest.label,
-                            tint = if (selected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText,
+                            tint = if (selected) accent else tokens.subtleText,
                             modifier = Modifier.size(21.dp)
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = dest.label,
                             fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (selected) (if (tokens.isDark) Color.White else accent) else tokens.subtleText
+                            color = if (selected) tokens.strongText else tokens.subtleText
                         )
                     }
                 }
@@ -363,15 +386,15 @@ fun LiquidGlassNavigationRail(
 }
 
 /**
- * Full-height translucent Liquid Glass sidebar drawer inspired by Apple's
- * frosted translucent sidebar with searchable navigation, pinned projects,
- * recent files, swipe-to-close gesture, and floating bottom pill controls.
+ * Full-height Liquid Glass 4.0 vertical sidebar providing one-tap access to every
+ * IDE tool, coding academy section, academic module, and system setting.
  */
 @Composable
 fun LiquidGlassSidebarDrawer(
     visible: Boolean,
     projects: List<ProjectEntity>,
     recentFiles: List<RecentFileEntity>,
+    unreadNotificationCount: Int = 0,
     onDismiss: () -> Unit,
     onNavigatePrimary: (PrimaryDestination) -> Unit,
     onNavigateSecondary: (SecondaryScreen) -> Unit,
@@ -379,7 +402,8 @@ fun LiquidGlassSidebarDrawer(
     onOpenRecentFile: (RecentFileEntity) -> Unit,
     onNewProjectClick: () -> Unit,
     onStartDebug: () -> Unit,
-    onOpenCommandPalette: () -> Unit
+    onOpenCommandPalette: () -> Unit,
+    onOpenAiAssistant: () -> Unit
 ) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
@@ -390,11 +414,7 @@ fun LiquidGlassSidebarDrawer(
         BackHandler(onBack = onDismiss)
     }
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut()
-    ) {
+    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -411,17 +431,17 @@ fun LiquidGlassSidebarDrawer(
         visible = visible,
         enter = slideInHorizontally(
             initialOffsetX = { -it },
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+            animationSpec = spring(dampingRatio = 0.84f, stiffness = 380f)
         ),
         exit = slideOutHorizontally(
             targetOffsetX = { -it },
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
         )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(308.dp)
+                .width(314.dp)
                 .offset { IntOffset(dragOffsetX.roundToInt().coerceAtMost(0), 0) }
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
@@ -444,14 +464,14 @@ fun LiquidGlassSidebarDrawer(
                 cornerRadius = 26.dp,
                 elevated = true,
                 shadowElevation = 18.dp,
+                useOpticalGlass = true,
                 modifier = Modifier.fillMaxSize()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(14.dp)
+                        .padding(16.dp)
                 ) {
-                    // Drawer Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -466,26 +486,26 @@ fun LiquidGlassSidebarDrawer(
                                 contentDescription = "PyStudio logo",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .border(0.75.dp, tokens.borderTop, RoundedCornerShape(10.dp))
+                                    .border(0.75.dp, tokens.dividerColor, RoundedCornerShape(10.dp))
                             )
                             Column {
-                                Text("PyStudio", style = MaterialTheme.typography.headlineSmall, color = tokens.strongText)
-                                Text("Universal Developer Studio", style = MaterialTheme.typography.labelSmall, color = accent)
+                                Text("PyStudio 2.0", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                Text("Studio & Coding Academy", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
                             }
                         }
-                        IconButton(onClick = onDismiss, modifier = Modifier.testTag("drawer_close_button")) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).testTag("drawer_close_button")) {
                             Icon(Icons.Rounded.Close, contentDescription = "Close sidebar", tint = tokens.subtleText)
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search workspace & tools...", fontSize = 12.sp) },
+                        placeholder = { Text("Search tools, classes, files...", fontSize = 13.sp) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -496,38 +516,66 @@ fun LiquidGlassSidebarDrawer(
 
                     Spacer(Modifier.height(10.dp))
 
-                    val navItems = listOf(
+                    val devTools = listOf(
                         Triple("Home", Icons.Rounded.Home) { onNavigatePrimary(PrimaryDestination.HOME); onDismiss() },
-                        Triple("Workspace & Explorer", Icons.Rounded.Folder) { onNavigatePrimary(PrimaryDestination.PROJECTS); onDismiss() },
-                        Triple("Universal Code Editor", Icons.Rounded.Code) { onNavigatePrimary(PrimaryDestination.EDITOR); onDismiss() },
-                        Triple("Terminal & REPL", Icons.Rounded.Terminal) { onNavigatePrimary(PrimaryDestination.TERMINAL); onDismiss() },
-                        Triple("Web Preview Browser", Icons.Rounded.Language) { onNavigateSecondary(SecondaryScreen.BROWSER); onDismiss() },
-                        Triple("Localhost Server Manager", Icons.Rounded.Dns) { onNavigateSecondary(SecondaryScreen.SERVERS); onDismiss() },
-                        Triple("API Client (REST)", Icons.Rounded.Http) { onNavigateSecondary(SecondaryScreen.API_CLIENT); onDismiss() },
+                        Triple("Workspace & Projects", Icons.Rounded.Folder) { onNavigatePrimary(PrimaryDestination.WORKSPACE); onDismiss() },
+                        Triple("Universal Code Editor", Icons.Rounded.Code) { onNavigateSecondary(SecondaryScreen.EDITOR); onDismiss() },
+                        Triple("Terminal & Python REPL", Icons.Rounded.Terminal) { onNavigateSecondary(SecondaryScreen.TERMINAL); onDismiss() },
+                        Triple("SQL Studio (SQLite)", Icons.Rounded.Storage) { onNavigateSecondary(SecondaryScreen.SQL_STUDIO); onDismiss() },
+                        Triple("PyStudio Browser 2.0", Icons.Rounded.Language) { onNavigateSecondary(SecondaryScreen.BROWSER); onDismiss() },
+                        Triple("Localhost Servers", Icons.Rounded.Dns) { onNavigateSecondary(SecondaryScreen.SERVERS); onDismiss() },
+                        Triple("REST API Client", Icons.Rounded.Http) { onNavigateSecondary(SecondaryScreen.API_CLIENT); onDismiss() },
                         Triple("Debugger", Icons.Rounded.BugReport) { onStartDebug(); onDismiss() },
-                        Triple("Coding Academy", Icons.Rounded.School) { onNavigateSecondary(SecondaryScreen.LEARNING); onDismiss() },
-                        Triple("Coding Notebook", Icons.Rounded.MenuBook) { onNavigateSecondary(SecondaryScreen.NOTEBOOK); onDismiss() },
-                        Triple("Package Manager", Icons.Rounded.Inventory2) { onNavigateSecondary(SecondaryScreen.PACKAGES); onDismiss() },
+                        Triple("Package Inventory", Icons.Rounded.Inventory2) { onNavigateSecondary(SecondaryScreen.PACKAGES); onDismiss() }
+                    ).filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
+
+                    val learningTools = listOf(
+                        Triple("Coding Academy & Class XI/XII", Icons.Rounded.School) { onNavigatePrimary(PrimaryDestination.LEARN); onDismiss() },
+                        Triple("Classroom & Assignments", Icons.Rounded.Groups) { onNavigatePrimary(PrimaryDestination.CLASSROOM); onDismiss() },
+                        Triple("Digital Practical Notebook", Icons.Rounded.Assignment) { onNavigateSecondary(SecondaryScreen.PRACTICALS); onDismiss() },
+                        Triple("Resource Library & Viva Q&A", Icons.Rounded.LibraryBooks) { onNavigateSecondary(SecondaryScreen.RESOURCES); onDismiss() },
+                        Triple("Progress Analytics", Icons.Rounded.BarChart) { onNavigateSecondary(SecondaryScreen.PROGRESS); onDismiss() },
+                        Triple("Coding Notes & Mistakes", Icons.Rounded.MenuBook) { onNavigateSecondary(SecondaryScreen.NOTEBOOK); onDismiss() },
+                        Triple(
+                            if (unreadNotificationCount > 0) "Notifications ($unreadNotificationCount)" else "Notifications Inbox",
+                            Icons.Rounded.Notifications
+                        ) { onNavigateSecondary(SecondaryScreen.NOTIFICATIONS); onDismiss() },
+                        Triple("Optional AI Study Helper", Icons.Rounded.AutoAwesome) { onDismiss(); onOpenAiAssistant() },
                         Triple("Command Palette", Icons.Rounded.KeyboardCommandKey) { onDismiss(); onOpenCommandPalette() },
+                        Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
                         Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }
                     ).filter { searchQuery.isBlank() || it.first.contains(searchQuery, ignoreCase = true) }
 
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        items(navItems) { (title, icon, action) ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClick = action)
-                                    .padding(horizontal = 10.dp, vertical = 10.dp)
-                            ) {
-                                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-                                Text(title, style = MaterialTheme.typography.bodyMedium, color = tokens.strongText)
+                        if (devTools.isNotEmpty()) {
+                            item {
+                                Text(
+                                    "DEVELOPER STUDIO",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = tokens.subtleText,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                            items(devTools) { (title, icon, action) ->
+                                DrawerRowItem(title = title, icon = icon, tint = accent, textColor = tokens.strongText, onClick = action)
+                            }
+                        }
+
+                        if (learningTools.isNotEmpty()) {
+                            item {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = tokens.dividerColor)
+                                Text(
+                                    "ACADEMY & CLASSROOM",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = tokens.subtleText,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                            items(learningTools) { (title, icon, action) ->
+                                DrawerRowItem(title = title, icon = icon, tint = accent, textColor = tokens.strongText, onClick = action)
                             }
                         }
 
@@ -538,22 +586,13 @@ fun LiquidGlassSidebarDrawer(
                                 Text("PINNED PROJECTS", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                             }
                             items(pinned, key = { "pin_${it.id}" }) { proj ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { onSelectProject(proj); onDismiss() }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.PushPin, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-                                    Text(proj.name, style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
+                                DrawerRowItem(title = proj.name, icon = Icons.Rounded.PushPin, tint = accent, textColor = tokens.strongText) {
+                                    onSelectProject(proj); onDismiss()
                                 }
                             }
                         }
 
-                        val filteredRecent = recentFiles.filter { searchQuery.isBlank() || it.fileName.contains(searchQuery, ignoreCase = true) }.take(5)
+                        val filteredRecent = recentFiles.filter { searchQuery.isBlank() || it.fileName.contains(searchQuery, ignoreCase = true) }.take(4)
                         if (filteredRecent.isNotEmpty()) {
                             item {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = tokens.dividerColor)
@@ -567,9 +606,9 @@ fun LiquidGlassSidebarDrawer(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable { onOpenRecentFile(rf); onDismiss() }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .padding(horizontal = 10.dp, vertical = 9.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Description, contentDescription = null, tint = tokens.subtleText, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Rounded.Description, contentDescription = null, tint = tokens.subtleText, modifier = Modifier.size(16.dp))
                                     Text(rf.fileName, fontFamily = JetBrainsMonoFontFamily, fontSize = 12.sp, color = tokens.strongText)
                                 }
                             }
@@ -578,7 +617,6 @@ fun LiquidGlassSidebarDrawer(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Floating Bottom Pill Controls: New, Search, Settings (inspired by reference)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -588,38 +626,60 @@ fun LiquidGlassSidebarDrawer(
                             onClick = { onNewProjectClick(); onDismiss() },
                             highlighted = true,
                             modifier = Modifier
-                                .height(42.dp)
+                                .height(46.dp)
                                 .testTag("drawer_new_pill")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Rounded.Add, contentDescription = "New project", tint = accent, modifier = Modifier.size(17.dp))
-                                Text("New", style = MaterialTheme.typography.labelLarge, color = accent)
+                                Icon(Icons.Rounded.Add, contentDescription = "New project", tint = accent, modifier = Modifier.size(18.dp))
+                                Text("New Project", style = MaterialTheme.typography.labelLarge, color = accent)
                             }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             LiquidGlassPill(
-                                onClick = { onNavigatePrimary(PrimaryDestination.PROJECTS); onDismiss() },
-                                modifier = Modifier.size(42.dp)
+                                onClick = { onNavigatePrimary(PrimaryDestination.PROFILE); onDismiss() },
+                                modifier = Modifier.size(46.dp)
                             ) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Search workspace", tint = tokens.strongText, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.AccountCircle, contentDescription = "Profile", tint = tokens.strongText, modifier = Modifier.size(20.dp))
                             }
                             LiquidGlassPill(
                                 onClick = { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() },
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(46.dp)
                                     .testTag("drawer_settings_pill")
                             ) {
-                                Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.strongText, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = tokens.strongText, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DrawerRowItem(
+    title: String,
+    icon: ImageVector,
+    tint: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 11.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = textColor)
     }
 }

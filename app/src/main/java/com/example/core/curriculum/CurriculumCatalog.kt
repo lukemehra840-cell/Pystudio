@@ -1,0 +1,1160 @@
+package com.example.core.curriculum
+
+import androidx.compose.ui.graphics.Color
+
+enum class CurriculumTrack(
+    val id: String,
+    val displayName: String,
+    val extension: String,
+    val badgeColor: Color,
+    val description: String
+) {
+    PYTHON(
+        id = "python",
+        displayName = "Python",
+        extension = "py",
+        badgeColor = Color(0xFF0A84FF),
+        description = "Core Python 3.12 executed offline"
+    ),
+    CLASS_XI_CS(
+        id = "class11",
+        displayName = "Class XI CS",
+        extension = "py",
+        badgeColor = Color(0xFF30D158),
+        description = "NCERT / CBSE Class XI Computer Science"
+    ),
+    CLASS_XII_CS(
+        id = "class12",
+        displayName = "Class XII CS",
+        extension = "py",
+        badgeColor = Color(0xFFFF9F0A),
+        description = "Functions, Files, Stacks & SQL for Class XII"
+    ),
+    SQL(
+        id = "sql",
+        displayName = "SQL Lab",
+        extension = "sql",
+        badgeColor = Color(0xFF5AC8FA),
+        description = "Real on-device SQLite queries + MySQL notes"
+    ),
+    HTML5(
+        id = "html5",
+        displayName = "HTML5",
+        extension = "html",
+        badgeColor = Color(0xFFFF6B35),
+        description = "Semantic markup, forms & accessibility"
+    ),
+    CSS3(
+        id = "css3",
+        displayName = "CSS3",
+        extension = "css",
+        badgeColor = Color(0xFFBF5AF2),
+        description = "Flexbox, Grid & responsive styling"
+    ),
+    JAVASCRIPT(
+        id = "javascript",
+        displayName = "JavaScript",
+        extension = "js",
+        badgeColor = Color(0xFFFFD60A),
+        description = "ES6+, DOM events & async patterns"
+    ),
+    CS_FUNDAMENTALS(
+        id = "cs_fundamentals",
+        displayName = "CS Core",
+        extension = "py",
+        badgeColor = Color(0xFF64D2FF),
+        description = "Binary, Boolean logic & networking"
+    ),
+    GIT_APIS(
+        id = "git_apis",
+        displayName = "Git & APIs",
+        extension = "py",
+        badgeColor = Color(0xFFFF375F),
+        description = "Version control workflows & JSON APIs"
+    ),
+    DSA(
+        id = "dsa",
+        displayName = "DSA",
+        extension = "py",
+        badgeColor = Color(0xFF34D399),
+        description = "Algorithms, searching, sorting & stacks"
+    )
+}
+
+enum class VerificationKind {
+    PYTHON_EXECUTION,
+    SQL_EXECUTION,
+    WEB_STRUCTURE
+}
+
+data class CodeWalkthroughLine(
+    val code: String,
+    val explainEn: String,
+    val explainHi: String,
+    val explainHinglish: String
+) {
+    fun explanationFor(lang: String): String = when (lang) {
+        "Hindi" -> explainHi
+        "Hinglish" -> explainHinglish
+        else -> explainEn
+    }
+}
+
+data class AssessmentTestCase(
+    val label: String,
+    val stdinLines: List<String> = emptyList(),
+    val appendedPythonCheck: String = "",
+    val expectedOutputContains: List<String> = emptyList(),
+    val expectedExactTrimmed: String? = null,
+    val sqlSeedStatements: List<String> = emptyList(),
+    val requiredWebPatterns: List<String> = emptyList()
+)
+
+data class LessonMcq(
+    val questionEn: String,
+    val questionHi: String,
+    val questionHinglish: String,
+    val options: List<String>,
+    val correctIndex: Int,
+    val explanationEn: String
+) {
+    fun questionFor(lang: String): String = when (lang) {
+        "Hindi" -> questionHi
+        "Hinglish" -> questionHinglish
+        else -> questionEn
+    }
+}
+
+data class VivaQa(
+    val question: String,
+    val answer: String
+)
+
+data class CurriculumLesson(
+    val id: String,
+    val track: CurriculumTrack,
+    val unitTitle: String,
+    val number: Int,
+    val title: String,
+    val difficulty: String,
+    val xpReward: Int,
+    val fileName: String,
+    val verificationKind: VerificationKind,
+    val summaryEn: String,
+    val summaryHi: String,
+    val summaryHinglish: String,
+    val hint: String,
+    val starterCode: String,
+    val solutionCode: String,
+    val walkthrough: List<CodeWalkthroughLine>,
+    val testCases: List<AssessmentTestCase>,
+    val mcq: LessonMcq,
+    val vivaQuestions: List<VivaQa>
+) {
+    fun summaryFor(lang: String): String = when (lang) {
+        "Hindi" -> summaryHi
+        "Hinglish" -> summaryHinglish
+        else -> summaryEn
+    }
+}
+
+object CurriculumCatalog {
+
+    val lessons: List<CurriculumLesson> = listOf(
+        // ==================== PYTHON TRACK ====================
+        CurriculumLesson(
+            id = "basics_print",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 1 · Python Foundations",
+            number = 1,
+            title = "Variables, Types & f-Strings",
+            difficulty = "Beginner",
+            xpReward = 25,
+            fileName = "lesson_py_1.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Variables bind names to values in memory. Use f-strings to format variables directly inside text without manual concatenation.",
+            summaryHi = "वेरिएबल मेमोरी में मान को एक नाम देते हैं। f-strings की मदद से आप टेक्स्ट के भीतर सीधे वेरिएबल को फ़ॉर्मेट कर सकते हैं।",
+            summaryHinglish = "Variables values ko name dete hain. f-strings use karke bina + lagaye clean formatted output print karo.",
+            hint = "Make sure your script prints Hello from Python 3.12!",
+            starterCode = "language = \"Python\"\nversion = 3.12\nprint(f\"Hello from {language} {version}!\")",
+            solutionCode = "language = \"Python\"\nversion = 3.12\nprint(f\"Hello from {language} {version}!\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine(
+                    "language = \"Python\"",
+                    "Creates a string (str) variable named language.",
+                    "language नाम का स्ट्रिंग (str) वेरिएबल बनाता है।",
+                    "language naam ka string variable banata hai."
+                ),
+                CodeWalkthroughLine(
+                    "version = 3.12",
+                    "Stores a floating-point number (float).",
+                    "दशमलव संख्या (float) को वेरिएबल में सेव करता है।",
+                    "Decimal number (float) ko store karta hai."
+                ),
+                CodeWalkthroughLine(
+                    "print(f\"Hello from {language} {version}!\")",
+                    "Evaluates expressions inside {} and prints the formatted line.",
+                    "{} के भीतर के वेरिएबल का मान रखकर लाइन प्रिंट करता है।",
+                    "{} ke andar ke variables replace karke output print karta hai."
+                )
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Outputs formatted greeting",
+                    expectedExactTrimmed = "Hello from Python 3.12!"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What is the data type of version = 3.12 in Python?",
+                questionHi = "Python में version = 3.12 का डेटा टाइप क्या है?",
+                questionHinglish = "Python mein version = 3.12 ka data type kya hota hai?",
+                options = listOf("int", "float", "str", "bool"),
+                correctIndex = 1,
+                explanationEn = "Numbers containing a decimal point are stored as float in Python."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Why is Python called dynamically typed?", "Variable types are inferred at runtime from the assigned object rather than declared upfront."),
+                VivaQa("What does the f prefix before a string mean?", "It marks a formatted string literal (f-string) that evaluates expressions inside curly braces.")
+            )
+        ),
+        CurriculumLesson(
+            id = "math_operators",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 1 · Python Foundations",
+            number = 2,
+            title = "Operators & math Module",
+            difficulty = "Beginner",
+            xpReward = 25,
+            fileName = "lesson_py_2.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Python provides floor division (//), exponentiation (**), modulo (%), and the built-in math library for square roots and trigonometry.",
+            summaryHi = "Python में फ़्लोर डिवीजन (//), घात (**), मॉड्यूलो (%) और वर्गमूल के लिए math मॉड्यूल उपलब्ध है।",
+            summaryHinglish = "Arithmetic operators (**, //, %) aur built-in math module use karke fast offline calculations karo.",
+            hint = "Call math.sqrt(144) and print 2 ** 8.",
+            starterCode = "import math\nprint(\"sqrt(144) =\", math.sqrt(144))\nprint(\"2 ** 8 =\", 2 ** 8)",
+            solutionCode = "import math\nprint(\"sqrt(144) =\", math.sqrt(144))\nprint(\"2 ** 8 =\", 2 ** 8)",
+            walkthrough = listOf(
+                CodeWalkthroughLine(
+                    "import math",
+                    "Loads Python's standard math module.",
+                    "Python का मानक math मॉड्यूल लोड करता है।",
+                    "Standard math module import karta hai."
+                ),
+                CodeWalkthroughLine(
+                    "print(\"sqrt(144) =\", math.sqrt(144))",
+                    "math.sqrt() always returns a float (12.0).",
+                    "math.sqrt() हमेशा float मान (12.0) देता है।",
+                    "math.sqrt(144) float value 12.0 return karta hai."
+                ),
+                CodeWalkthroughLine(
+                    "print(\"2 ** 8 =\", 2 ** 8)",
+                    "** raises 2 to the power of 8, yielding 256.",
+                    "** ऑपरेटर 2 की घात 8 (256) निकालता है।",
+                    "** power operator hai, 2^8 = 256 deta hai."
+                )
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Computes square root and exponent",
+                    expectedOutputContains = listOf("12.0", "256")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does 17 // 5 evaluate to in Python?",
+                questionHi = "Python में 17 // 5 का परिणाम क्या होगा?",
+                questionHinglish = "Python mein 17 // 5 ka result kya aayega?",
+                options = listOf("3.4", "3", "2", "4"),
+                correctIndex = 1,
+                explanationEn = "The // operator performs floor division, discarding the fractional remainder."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between / and // in Python 3?", "/ always returns a float division result; // returns the floor quotient.")
+            )
+        ),
+        CurriculumLesson(
+            id = "loops_range",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 2 · Control Flow",
+            number = 3,
+            title = "Conditions & for Loops",
+            difficulty = "Beginner",
+            xpReward = 30,
+            fileName = "lesson_py_3.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Combine range() loops with if conditions to filter values and accumulate results into lists.",
+            summaryHi = "range() लूप और if कंडीशन को मिलाकर डेटा फ़िल्टर करें और लिस्ट में सेव करें।",
+            summaryHinglish = "for loop aur if condition combine karke even numbers filter karo.",
+            hint = "Iterate i from 0 to 9 and collect values where i % 2 == 0.",
+            starterCode = "evens = []\nfor i in range(10):\n    if i % 2 == 0:\n        evens.append(i)\nprint(\"Evens:\", evens)",
+            solutionCode = "evens = []\nfor i in range(10):\n    if i % 2 == 0:\n        evens.append(i)\nprint(\"Evens:\", evens)",
+            walkthrough = listOf(
+                CodeWalkthroughLine("evens = []", "Initializes an empty list.", "एक खाली लिस्ट बनाता है।", "Empty list initialize karta hai."),
+                CodeWalkthroughLine("for i in range(10):", "Loops i through 0, 1, 2, ..., 9.", "i को 0 से 9 तक चलाता है।", "0 se 9 tak loop chalata hai."),
+                CodeWalkthroughLine("if i % 2 == 0:", "True only when i is divisible by 2.", "जांचता है कि i 2 से विभाज्य है या नहीं।", "Check karta hai ki number even hai ya nahi.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Filters even numbers 0..8",
+                    expectedOutputContains = listOf("[0, 2, 4, 6, 8]")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which numbers are generated by range(2, 8, 2)?",
+                questionHi = "range(2, 8, 2) से कौन सी संख्याएँ बनती हैं?",
+                questionHinglish = "range(2, 8, 2) se kaun se numbers milte hain?",
+                options = listOf("2, 4, 6, 8", "2, 4, 6", "0, 2, 4, 6", "2, 3, 4, 5, 6, 7"),
+                correctIndex = 1,
+                explanationEn = "range(start, stop, step) excludes the stop value (8)."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Does range(1, 5) include 5?", "No, the stop argument in range() is exclusive, so it generates 1, 2, 3, 4.")
+            )
+        ),
+        CurriculumLesson(
+            id = "lists_dicts",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 2 · Data Structures",
+            number = 4,
+            title = "Comprehensions & Dictionaries",
+            difficulty = "Intermediate",
+            xpReward = 35,
+            fileName = "lesson_py_4.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "List comprehensions transform sequences concisely, while dictionaries map unique keys to structured values in O(1) average lookup time.",
+            summaryHi = "लिस्ट कॉम्प्रिहेंशन कम कोड में नई लिस्ट बनाता है, और डिक्शनरी कुंजी-मान (key-value) जोड़े तेज़ी से खोजती है।",
+            summaryHinglish = "List comprehension se ek line mein squares banao aur dictionary mein key-value pairs store karo.",
+            hint = "Build squares for 1..5 ([1, 4, 9, 16, 25]) and print them.",
+            starterCode = "squares = [x * x for x in range(1, 6)]\nprofile = {\"ide\": \"PyStudio\", \"squares\": squares}\nprint(profile[\"ide\"], squares)",
+            solutionCode = "squares = [x * x for x in range(1, 6)]\nprofile = {\"ide\": \"PyStudio\", \"squares\": squares}\nprint(profile[\"ide\"], squares)",
+            walkthrough = listOf(
+                CodeWalkthroughLine("squares = [x * x for x in range(1, 6)]", "Computes squares for 1 through 5 in one expression.", "1 से 5 तक के वर्ग एक लाइन में निकालता है।", "1 se 5 tak ke squares list mein banata hai."),
+                CodeWalkthroughLine("profile = {\"ide\": \"PyStudio\", \"squares\": squares}", "Creates a dict mapping string keys to values.", "कुंजी और मान के साथ डिक्शनरी बनाता है।", "Key-value dictionary banata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Builds squares 1..25",
+                    expectedOutputContains = listOf("PyStudio", "[1, 4, 9, 16, 25]")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which key lookup safely returns None instead of raising KeyError?",
+                questionHi = "कौन सा मेथड कुंजी न मिलने पर KeyError की बजाय None लौटाता है?",
+                questionHinglish = "Key missing hone par KeyError se bachne ke liye kaunsa method use karte hain?",
+                options = listOf("d[key]", "d.get(key)", "d.fetch(key)", "d.find(key)"),
+                correctIndex = 1,
+                explanationEn = "dict.get(key, default) returns None (or default) if the key is absent."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Can a list be used as a dictionary key?", "No, dictionary keys must be hashable (immutable), like str, int, or tuple of immutables.")
+            )
+        ),
+        CurriculumLesson(
+            id = "functions_recursion",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 3 · Functions & OOP",
+            number = 5,
+            title = "Functions & Recursion",
+            difficulty = "Intermediate",
+            xpReward = 35,
+            fileName = "lesson_py_5.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Define reusable functions with def. A recursive function calls itself with a smaller subproblem until reaching a base case.",
+            summaryHi = "def के साथ फ़ंक्शन बनाएँ। रिकर्सिव फ़ंक्शन बेस केस पहुँचने तक स्वयं को कॉल करता है।",
+            summaryHinglish = "factorial(n) function likho jo base case n <= 1 par 1 return kare aur baaki ke liye n * factorial(n-1).",
+            hint = "Define def factorial(n): so factorial(5) == 120 and factorial(0) == 1.",
+            starterCode = "def factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n\nprint(\"5! =\", factorial(5))",
+            solutionCode = "def factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n\nprint(\"5! =\", factorial(5))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("def factorial(n):", "Declares a function taking integer n.", "n पैरामीटर लेने वाला फ़ंक्शन परिभाषित करता है।", "Function declare karta hai parameter n ke saath."),
+                CodeWalkthroughLine("return 1 if n <= 1 else n * factorial(n - 1)", "Stops at n <= 1 (base case) and multiplies downward otherwise.", "n <= 1 पर रुकता है, अन्यथा रिकर्सिव गुणा करता है।", "Base case par 1 return karta hai warna recursion chalata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Prints 5! = 120",
+                    expectedOutputContains = listOf("120")
+                ),
+                AssessmentTestCase(
+                    label = "Verifies factorial(0) and factorial(6)",
+                    appendedPythonCheck = "\nassert factorial(0) == 1, 'factorial(0) must be 1'\nassert factorial(6) == 720, 'factorial(6) must be 720'\nprint('TEST_OK')",
+                    expectedOutputContains = listOf("TEST_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What happens if a recursive function lacks a base case?",
+                questionHi = "यदि किसी रिकर्सिव फ़ंक्शन में बेस केस न हो तो क्या होगा?",
+                questionHinglish = "Agar recursive function mein base case na ho toh kya hota hai?",
+                options = listOf("Returns 0", "SyntaxError", "RecursionError (stack overflow)", "Returns None"),
+                correctIndex = 2,
+                explanationEn = "Without a terminating base case, Python exceeds its maximum recursion depth."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What are the two mandatory parts of recursion?", "A terminating base case and a recursive step that moves toward the base case.")
+            )
+        ),
+        CurriculumLesson(
+            id = "oop_classes",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 3 · Functions & OOP",
+            number = 6,
+            title = "Object-Oriented Python",
+            difficulty = "Intermediate",
+            xpReward = 40,
+            fileName = "lesson_py_6.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Classes bundle state (__init__ attributes) and behavior (methods) into reusable blueprints.",
+            summaryHi = "क्लास डेटा (__init__ एट्रिब्यूट्स) और व्यवहार (मेथड्स) को एक साथ संगठित करती है।",
+            summaryHinglish = "Class blueprint hoti hai jisme __init__ attributes set karta hai aur methods behavior define karte hain.",
+            hint = "Ensure Vector(3, 4).length() returns 5.0.",
+            starterCode = "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n    def length(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\nv = Vector(3, 4)\nprint(\"Length:\", v.length())",
+            solutionCode = "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n    def length(self):\n        return (self.x ** 2 + self.y ** 2) ** 0.5\n\nv = Vector(3, 4)\nprint(\"Length:\", v.length())",
+            walkthrough = listOf(
+                CodeWalkthroughLine("def __init__(self, x, y):", "Constructor called automatically when creating Vector(x, y).", "नया ऑब्जेक्ट बनाते समय स्वतः चलने वाला कंस्ट्रक्टर।", "Object banate waqt auto call hone wala constructor."),
+                CodeWalkthroughLine("return (self.x ** 2 + self.y ** 2) ** 0.5", "Computes Euclidean length using Pythagoras theorem.", "पाइथागोरस प्रमेय से वेक्टर की लंबाई निकालता है।", "Pythagoras formula se vector length calculate karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Vector(3, 4).length() == 5.0",
+                    expectedOutputContains = listOf("5.0")
+                ),
+                AssessmentTestCase(
+                    label = "Vector(5, 12).length() == 13.0",
+                    appendedPythonCheck = "\nassert Vector(5, 12).length() == 13.0\nprint('VEC_OK')",
+                    expectedOutputContains = listOf("VEC_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does the first parameter 'self' refer to in a class method?",
+                questionHi = "क्लास मेथड में पहला पैरामीटर 'self' किसे दर्शाता है?",
+                questionHinglish = "Class method mein 'self' kisko refer karta hai?",
+                options = listOf("The parent module", "The current object instance", "A global variable", "The return value"),
+                correctIndex = 1,
+                explanationEn = "self binds the method call to the specific instance whose attributes are being accessed."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What is encapsulation?", "Grouping data and the methods that operate on that data inside a single class unit.")
+            )
+        ),
+
+        // ==================== CLASS XI CS TRACK ====================
+        CurriculumLesson(
+            id = "c11_number_systems",
+            track = CurriculumTrack.CLASS_XI_CS,
+            unitTitle = "Class XI · Unit 1: Computer Systems",
+            number = 1,
+            title = "Binary, Octal & Hex Conversions",
+            difficulty = "Class XI",
+            xpReward = 30,
+            fileName = "c11_number_systems.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Computers encode all data in binary (base 2). Python's built-in bin(), oct(), and hex() convert decimal integers directly.",
+            summaryHi = "कंप्यूटर सारा डेटा बाइनरी (आधार 2) में सेव करता है। Python में bin(), oct() और hex() से दशमलव संख्या बदली जाती है।",
+            summaryHinglish = "Class XI Exam topic: decimal number ko bin(), oct(), hex() aur int('1010', 2) se convert karna seekho.",
+            hint = "Convert decimal 42 using bin(42), oct(42), and hex(42).",
+            starterCode = "num = 42\nprint(\"Binary:\", bin(num))\nprint(\"Octal:\", oct(num))\nprint(\"Hex:\", hex(num))",
+            solutionCode = "num = 42\nprint(\"Binary:\", bin(num))\nprint(\"Octal:\", oct(num))\nprint(\"Hex:\", hex(num))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("bin(num)", "Returns '0b101010' (base 2 representation).", "'0b101010' बाइनरी स्ट्रिंग लौटाता है।", "Base 2 binary string '0b101010' return karta hai."),
+                CodeWalkthroughLine("hex(num)", "Returns '0x2a' (base 16 representation).", "'0x2a' हेक्साडेसिमल स्ट्रिंग लौटाता है।", "Base 16 hex string '0x2a' return karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Converts 42 to binary, octal, hex",
+                    expectedOutputContains = listOf("0b101010", "0o52", "0x2a")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What is the decimal value of binary 1101?",
+                questionHi = "बाइनरी 1101 का दशमलव मान क्या है?",
+                questionHinglish = "Binary 1101 ki decimal value kya hoti hai?",
+                options = listOf("11", "12", "13", "15"),
+                correctIndex = 2,
+                explanationEn = "1*8 + 1*4 + 0*2 + 1*1 = 13."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("How many bits make 1 byte and 1 nibble?", "1 byte = 8 bits; 1 nibble = 4 bits."),
+                VivaQa("Why is Unicode (UTF-8) preferred over ASCII?", "ASCII supports only 128 characters, whereas Unicode covers global scripts including Devanagari/Hindi.")
+            )
+        ),
+        CurriculumLesson(
+            id = "c11_string_slicing",
+            track = CurriculumTrack.CLASS_XI_CS,
+            unitTitle = "Class XI · Unit 2: Python Programming",
+            number = 2,
+            title = "String Slicing & Palindrome Check",
+            difficulty = "Class XI",
+            xpReward = 35,
+            fileName = "c11_palindrome.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Strings are immutable sequences. Slicing with [::-1] reverses a string cleanly for palindrome verification — a classic Class XI board practical.",
+            summaryHi = "स्ट्रिंग अपरिवर्तनीय (immutable) होती हैं। [::-1] स्लाइसिंग से स्ट्रिंग उलट कर पैलिंड्रोम जांचा जाता है।",
+            summaryHinglish = "Class XI practical favorite: word[::-1] se string reverse karke palindrome function check karo.",
+            hint = "Define is_palindrome(text) ignoring case and print results for 'Radar' and 'Python'.",
+            starterCode = "def is_palindrome(text):\n    cleaned = text.lower()\n    return cleaned == cleaned[::-1]\n\nprint(\"Radar ->\", is_palindrome(\"Radar\"))\nprint(\"Python ->\", is_palindrome(\"Python\"))",
+            solutionCode = "def is_palindrome(text):\n    cleaned = text.lower()\n    return cleaned == cleaned[::-1]\n\nprint(\"Radar ->\", is_palindrome(\"Radar\"))\nprint(\"Python ->\", is_palindrome(\"Python\"))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("cleaned = text.lower()", "Normalizes case so 'Radar' matches 'radar'.", "सभी अक्षरों को छोटे (lowercase) में बदलता है।", "Case-insensitive check ke liye lowercase mein convert karta hai."),
+                CodeWalkthroughLine("cleaned[::-1]", "Slices from end to start with step -1.", "स्ट्रिंग को अंत से शुरू तक उलट देता है।", "Step -1 se string ko reverse kar deta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Checks Radar=True and Python=False",
+                    expectedOutputContains = listOf("True", "False")
+                ),
+                AssessmentTestCase(
+                    label = "Tests additional words",
+                    appendedPythonCheck = "\nassert is_palindrome('Level') is True\nassert is_palindrome('Code') is False\nprint('PAL_OK')",
+                    expectedOutputContains = listOf("PAL_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does 'PyStudio'[2:6] return?",
+                questionHi = "'PyStudio'[2:6] का आउटपुट क्या होगा?",
+                questionHinglish = "'PyStudio'[2:6] slice karne par kya milega?",
+                options = listOf("Stud", "Studi", "yStu", "tudi"),
+                correctIndex = 0,
+                explanationEn = "Indices 2, 3, 4, 5 are 'S', 't', 'u', 'd'."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Are Python strings mutable or immutable?", "Immutable — individual characters cannot be modified in place.")
+            )
+        ),
+        CurriculumLesson(
+            id = "c11_tuples_dicts",
+            track = CurriculumTrack.CLASS_XI_CS,
+            unitTitle = "Class XI · Unit 2: Collections",
+            number = 3,
+            title = "Student Marks Dictionary & Topper",
+            difficulty = "Class XI",
+            xpReward = 40,
+            fileName = "c11_marks_dict.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Store student roll records in a dictionary and compute class average and highest scorer using items() and max().",
+            summaryHi = "डिक्शनरी में छात्रों के अंक सेव करें और औसत तथा टॉपर निकालें।",
+            summaryHinglish = "Dictionary mein students ke marks store karke average aur topper name print karo.",
+            hint = "Calculate average = sum(marks.values()) / len(marks) and find the highest scorer.",
+            starterCode = "marks = {\"Aarav\": 88, \"Diya\": 96, \"Kabir\": 80}\navg = sum(marks.values()) / len(marks)\ntopper = max(marks, key=marks.get)\nprint(f\"Average: {avg:.1f}\")\nprint(f\"Topper: {topper} ({marks[topper]})\")",
+            solutionCode = "marks = {\"Aarav\": 88, \"Diya\": 96, \"Kabir\": 80}\navg = sum(marks.values()) / len(marks)\ntopper = max(marks, key=marks.get)\nprint(f\"Average: {avg:.1f}\")\nprint(f\"Topper: {topper} ({marks[topper]})\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("sum(marks.values()) / len(marks)", "Adds all marks and divides by student count.", "सभी अंकों का योग करके छात्रों की संख्या से भाग देता है।", "Total marks ko total students se divide karke average nikalta hai."),
+                CodeWalkthroughLine("max(marks, key=marks.get)", "Finds the key whose dictionary value is largest.", "सबसे अधिक अंक वाले छात्र का नाम खोजता है।", "Highest value wali key (student name) return karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Computes Average 88.0 and Topper Diya",
+                    expectedOutputContains = listOf("88.0", "Diya", "96")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which collection guarantees immutability and uses parentheses ()?",
+                questionHi = "कौन सा डेटा स्ट्रक्चर अपरिवर्तनीय होता है और () कोष्ठक उपयोग करता है?",
+                questionHinglish = "Kaunsa collection immutable hota hai aur () brackets use karta hai?",
+                options = listOf("List", "Tuple", "Dictionary", "Set"),
+                correctIndex = 1,
+                explanationEn = "Tuples are ordered, immutable sequences defined with parentheses."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("How do you create a single-element tuple?", "Include a trailing comma, e.g., t = (5,). Without the comma it is just an int.")
+            )
+        ),
+
+        // ==================== CLASS XII CS TRACK ====================
+        CurriculumLesson(
+            id = "c12_file_handling",
+            track = CurriculumTrack.CLASS_XII_CS,
+            unitTitle = "Class XII · Unit 1: File Handling",
+            number = 1,
+            title = "Text File Read, Write & Word Count",
+            difficulty = "Class XII",
+            xpReward = 40,
+            fileName = "c12_file_io.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Use the with open(...) context manager to safely write and read text files without leaking file handles.",
+            summaryHi = "with open(...) का उपयोग करके टेक्स्ट फ़ाइल को सुरक्षित रूप से लिखें और पढ़ें।",
+            summaryHinglish = "Class XII Board mandatory topic: with open() se file write karke lines aur words count karo.",
+            hint = "Write lines to notes.txt, then read it back and print the word count.",
+            starterCode = "with open(\"notes.txt\", \"w\") as f:\n    f.write(\"Python file handling is clean\\nPractice daily\")\n\nwith open(\"notes.txt\", \"r\") as f:\n    content = f.read()\n\nwords = content.split()\nprint(\"Words:\", len(words))",
+            solutionCode = "with open(\"notes.txt\", \"w\") as f:\n    f.write(\"Python file handling is clean\\nPractice daily\")\n\nwith open(\"notes.txt\", \"r\") as f:\n    content = f.read()\n\nwords = content.split()\nprint(\"Words:\", len(words))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("with open(\"notes.txt\", \"w\") as f:", "Opens notes.txt for writing and closes it automatically.", "फ़ाइल को लिखने के लिए खोलता है और स्वतः बंद करता है।", "Write mode mein file kholta hai aur block khatam hote hi auto-close karta hai."),
+                CodeWalkthroughLine("words = content.split()", "Splits text on whitespace into a list of words.", "टेक्स्ट को शब्दों की लिस्ट में विभाजित करता है।", "Spaces/newlines par split karke words list banata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Writes, reads, and counts 7 words",
+                    expectedOutputContains = listOf("Words: 7")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which file mode appends data at the end without erasing existing content?",
+                questionHi = "कौन सा फ़ाइल मोड पुराने डेटा को मिटाए बिना अंत में नया डेटा जोड़ता है?",
+                questionHinglish = "Purana data delete kiye bina file ke end mein likhne ka mode kaunsa hai?",
+                options = listOf("'r'", "'w'", "'a'", "'x'"),
+                correctIndex = 2,
+                explanationEn = "'a' (append) preserves existing content and writes at the end of the file."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between read(), readline(), and readlines()?", "read() returns entire content as one str; readline() returns one line; readlines() returns a list of all lines."),
+                VivaQa("Why is 'with open()' preferred over open() + close()?", "It guarantees the file is closed automatically even if an exception occurs.")
+            )
+        ),
+        CurriculumLesson(
+            id = "c12_stack_lifo",
+            track = CurriculumTrack.CLASS_XII_CS,
+            unitTitle = "Class XII · Unit 1: Data Structures",
+            number = 2,
+            title = "Stack Implementation (LIFO Push & Pop)",
+            difficulty = "Class XII",
+            xpReward = 45,
+            fileName = "c12_stack.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "A Stack follows Last-In First-Out (LIFO). Implement push(), pop(), and underflow checking using a Python list — a high-weightage Class XII exam question.",
+            summaryHi = "स्टैक Last-In First-Out (LIFO) सिद्धांत पर काम करता है। Python लिस्ट से push() और pop() बनाएँ।",
+            summaryHinglish = "CBSE 3-mark guaranteed question: Python list se Stack ke push(), pop() aur empty underflow check implement karo.",
+            hint = "Implement push(stack, item) and pop_item(stack) returning 'Underflow' when empty.",
+            starterCode = "def push(stack, item):\n    stack.append(item)\n\ndef pop_item(stack):\n    if not stack:\n        return \"Underflow\"\n    return stack.pop()\n\ns = []\npush(s, 10)\npush(s, 20)\npush(s, 30)\nprint(\"Popped:\", pop_item(s))\nprint(\"Remaining:\", s)",
+            solutionCode = "def push(stack, item):\n    stack.append(item)\n\ndef pop_item(stack):\n    if not stack:\n        return \"Underflow\"\n    return stack.pop()\n\ns = []\npush(s, 10)\npush(s, 20)\npush(s, 30)\nprint(\"Popped:\", pop_item(s))\nprint(\"Remaining:\", s)",
+            walkthrough = listOf(
+                CodeWalkthroughLine("stack.append(item)", "Adds the new item to the top (end) of the stack in O(1).", "स्टैक के शीर्ष (top) पर नया आइटम जोड़ता है।", "Top of stack par item push karta hai."),
+                CodeWalkthroughLine("if not stack: return \"Underflow\"", "Prevents IndexError when popping an empty stack.", "खाली स्टैक से पॉप करने पर अंडरफ़्लो संभालता है।", "Empty stack hone par Underflow handle karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Pops 30 first (LIFO) and leaves [10, 20]",
+                    expectedOutputContains = listOf("Popped: 30", "[10, 20]")
+                ),
+                AssessmentTestCase(
+                    label = "Handles empty stack underflow",
+                    appendedPythonCheck = "\nempty_s = []\nassert pop_item(empty_s) == 'Underflow'\nprint('STACK_OK')",
+                    expectedOutputContains = listOf("STACK_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which real-world action uses a Stack (LIFO)?",
+                questionHi = "इनमें से कौन सा कार्य Stack (LIFO) का उपयोग करता है?",
+                questionHinglish = "Inmein se kaunsa example Stack (LIFO) use karta hai?",
+                options = listOf("Printer job queue", "Editor Undo history", "Ticket counter line", "CPU round-robin"),
+                correctIndex = 1,
+                explanationEn = "Undo reverses the most recently performed edit first — classic LIFO."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What is Stack Underflow?", "Attempting to pop an element from an already empty stack.")
+            )
+        ),
+
+        // ==================== SQL LAB TRACK (REAL SQLITE EXECUTION) ====================
+        CurriculumLesson(
+            id = "sql_select_where",
+            track = CurriculumTrack.SQL,
+            unitTitle = "SQL Lab · Querying Tables",
+            number = 1,
+            title = "SELECT, WHERE & ORDER BY",
+            difficulty = "Class XII / SQL",
+            xpReward = 35,
+            fileName = "lesson_sql_1.sql",
+            verificationKind = VerificationKind.SQL_EXECUTION,
+            summaryEn = "Filter rows with WHERE and sort results using ORDER BY DESC. Executed on PyStudio's real on-device SQLite engine (syntax aligns with Class XII MySQL syllabus).",
+            summaryHi = "WHERE से पंक्तियाँ फ़िल्टर करें और ORDER BY DESC से क्रमबद्ध करें। यह असली ऑन-डिवाइस SQLite इंजन पर चलता है।",
+            summaryHinglish = "Real SQLite database par SELECT, WHERE aur ORDER BY query run karo — CBSE SQL syllabus ke bilkul saath.",
+            hint = "Select name and marks from students where marks >= 85 ordered by marks DESC.",
+            starterCode = "SELECT name, marks\nFROM students\nWHERE marks >= 85\nORDER BY marks DESC;",
+            solutionCode = "SELECT name, marks\nFROM students\nWHERE marks >= 85\nORDER BY marks DESC;",
+            walkthrough = listOf(
+                CodeWalkthroughLine("SELECT name, marks", "Chooses only the name and marks columns.", "केवल name और marks कॉलम चुनता है।", "Sirf name aur marks columns select karta hai."),
+                CodeWalkthroughLine("WHERE marks >= 85", "Keeps only students scoring 85 or above.", "85 या अधिक अंक वाले छात्रों को फ़िल्टर करता है।", "85+ marks wale students filter karta hai."),
+                CodeWalkthroughLine("ORDER BY marks DESC;", "Sorts highest marks first.", "अधिकतम अंक पहले दिखाता है।", "Descending order mein highest marks upar dikhata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Returns students with marks >= 85 sorted descending",
+                    sqlSeedStatements = listOf(
+                        "CREATE TABLE students (roll INT PRIMARY KEY, name TEXT, stream TEXT, marks INT);",
+                        "INSERT INTO students VALUES (1, 'Aarav', 'CS', 88), (2, 'Diya', 'CS', 96), (3, 'Kabir', 'Math', 74), (4, 'Meera', 'CS', 91);"
+                    ),
+                    expectedOutputContains = listOf("Diya", "96", "Meera", "91", "Aarav", "88")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which SQL clause filters rows BEFORE grouping?",
+                questionHi = "कौन सा SQL क्लॉज़ ग्रुपिंग से पहले पंक्तियों को फ़िल्टर करता है?",
+                questionHinglish = "Grouping se pehle rows filter karne ke liye kaunsa SQL clause use hota hai?",
+                options = listOf("HAVING", "WHERE", "ORDER BY", "GROUP BY"),
+                correctIndex = 1,
+                explanationEn = "WHERE filters individual rows; HAVING filters aggregated groups."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between WHERE and HAVING?", "WHERE filters raw table rows before GROUP BY; HAVING filters grouped aggregate results like COUNT(*) or AVG().")
+            )
+        ),
+        CurriculumLesson(
+            id = "sql_group_by",
+            track = CurriculumTrack.SQL,
+            unitTitle = "SQL Lab · Aggregation",
+            number = 2,
+            title = "GROUP BY, COUNT & AVG Aggregates",
+            difficulty = "Class XII / SQL",
+            xpReward = 40,
+            fileName = "lesson_sql_2.sql",
+            verificationKind = VerificationKind.SQL_EXECUTION,
+            summaryEn = "Summarize table data by category using GROUP BY together with aggregate functions COUNT(*), MAX(), and AVG().",
+            summaryHi = "GROUP BY के साथ COUNT(*) और AVG() का उपयोग करके डेटा का सारांश निकालें।",
+            summaryHinglish = "Stream-wise students count aur average marks nikalne ke liye GROUP BY use karo.",
+            hint = "Group by stream and select stream, COUNT(*), and AVG(marks).",
+            starterCode = "SELECT stream, COUNT(*) AS total, ROUND(AVG(marks), 1) AS avg_marks\nFROM students\nGROUP BY stream\nORDER BY avg_marks DESC;",
+            solutionCode = "SELECT stream, COUNT(*) AS total, ROUND(AVG(marks), 1) AS avg_marks\nFROM students\nGROUP BY stream\nORDER BY avg_marks DESC;",
+            walkthrough = listOf(
+                CodeWalkthroughLine("COUNT(*) AS total", "Counts all rows in each group.", "प्रत्येक समूह की पंक्तियाँ गिनता है।", "Har group ke rows count karta hai."),
+                CodeWalkthroughLine("GROUP BY stream", "Combines rows sharing the same stream.", "समान stream वाली पंक्तियों को एक समूह में रखता है।", "Same stream wale students ko group karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Groups CS and Math streams with counts",
+                    sqlSeedStatements = listOf(
+                        "CREATE TABLE students (roll INT PRIMARY KEY, name TEXT, stream TEXT, marks INT);",
+                        "INSERT INTO students VALUES (1, 'Aarav', 'CS', 90), (2, 'Diya', 'CS', 96), (3, 'Kabir', 'Math', 80);"
+                    ),
+                    expectedOutputContains = listOf("CS", "2", "93.0", "Math", "80.0")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which aggregate function ignores NULL values when counting a column?",
+                questionHi = "कौन सा फ़ंक्शन कॉलम गिनते समय NULL मानों को छोड़ देता है?",
+                questionHinglish = "Kaunsa function column count karte time NULL values skip kar deta hai?",
+                options = listOf("COUNT(*)", "COUNT(column_name)", "SUM(*)", "TOTAL()"),
+                correctIndex = 1,
+                explanationEn = "COUNT(*) counts every row including NULLs, whereas COUNT(col) counts only non-NULL values."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What is a Primary Key?", "A column (or combination of columns) that uniquely identifies every row and cannot contain NULL values.")
+            )
+        ),
+
+        // ==================== HTML5 TRACK ====================
+        CurriculumLesson(
+            id = "html_semantic",
+            track = CurriculumTrack.HTML5,
+            unitTitle = "HTML5 · Semantic Foundations",
+            number = 1,
+            title = "Semantic HTML5 Structure",
+            difficulty = "Beginner",
+            xpReward = 25,
+            fileName = "lesson_html_1.html",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Use meaningful tags like <header>, <main>, <article>, and <footer> so screen readers and browsers understand document structure.",
+            summaryHi = "<header>, <main>, <article> और <footer> जैसे सिमेंटिक टैग्स से सुलभ HTML5 पेज बनाएँ।",
+            summaryHinglish = "Sirf <div> ki jagah semantic tags <header>, <main>, <h1> use karo clean structure ke liye.",
+            hint = "Include <header>, </header>, <main>, </main>, and <h1>.",
+            starterCode = "<header>\n  <h1>PyStudio Web</h1>\n</header>\n<main>\n  <p>Semantic HTML5 builds accessible apps.</p>\n</main>",
+            solutionCode = "<header>\n  <h1>PyStudio Web</h1>\n</header>\n<main>\n  <p>Semantic HTML5 builds accessible apps.</p>\n</main>",
+            walkthrough = listOf(
+                CodeWalkthroughLine("<header>...</header>", "Defines the introductory landmark banner.", "पेज का शीर्ष बैनर परिभाषित करता है।", "Page ka top header section define karta hai."),
+                CodeWalkthroughLine("<main>...</main>", "Wraps the primary unique content of the page.", "पेज की मुख्य सामग्री को समेटता है।", "Main page content wrap karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Valid semantic header, main, and heading tags",
+                    requiredWebPatterns = listOf("<header>", "</header>", "<main>", "</main>", "<h1>", "</h1>")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which HTML5 tag best represents the primary content area of a page?",
+                questionHi = "पेज के मुख्य कंटेंट क्षेत्र के लिए कौन सा HTML5 टैग सबसे उपयुक्त है?",
+                questionHinglish = "Page ke primary content ke liye best HTML5 tag kaunsa hai?",
+                options = listOf("<div>", "<main>", "<span>", "<bold>"),
+                correctIndex = 1,
+                explanationEn = "<main> identifies the dominant content of the document for accessibility landmarks."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Why prefer semantic HTML over generic divs?", "Better accessibility for screen readers, clearer SEO structure, and easier maintenance.")
+            )
+        ),
+        CurriculumLesson(
+            id = "html_accessible_img",
+            track = CurriculumTrack.HTML5,
+            unitTitle = "HTML5 · Forms & Media",
+            number = 2,
+            title = "Accessible Images & Forms",
+            difficulty = "Beginner",
+            xpReward = 30,
+            fileName = "lesson_html_2.html",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Always include descriptive alt text on <img> elements and explicit type/label attributes on form inputs.",
+            summaryHi = "<img> पर हमेशा alt एट्रिब्यूट और <input> के साथ type व label जोड़ें।",
+            summaryHinglish = "<img> mein alt attribute aur <input> mein type & required zaroor add karo.",
+            hint = "Include <img with src and alt, plus <input with type=.",
+            starterCode = "<figure>\n  <img src=\"logo.png\" alt=\"PyStudio emblem\" loading=\"lazy\" />\n</figure>\n<input type=\"email\" placeholder=\"student@school.edu\" required />",
+            solutionCode = "<figure>\n  <img src=\"logo.png\" alt=\"PyStudio emblem\" loading=\"lazy\" />\n</figure>\n<input type=\"email\" placeholder=\"student@school.edu\" required />",
+            walkthrough = listOf(
+                CodeWalkthroughLine("alt=\"PyStudio emblem\"", "Describes the image if it fails to load or for screen readers.", "इमेज लोड न होने पर या स्क्रीन रीडर के लिए विवरण देता है।", "Screen readers aur fallback ke liye description deta hai."),
+                CodeWalkthroughLine("type=\"email\" required", "Triggers native browser email validation.", "ब्राउज़र में ईमेल वैलिडेशन चालू करता है।", "Built-in email format check enable karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Accessible image and typed input",
+                    requiredWebPatterns = listOf("<img", "alt=", "<input", "type=")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which attribute provides alternative text for an <img> element?",
+                questionHi = "<img> के लिए वैकल्पिक टेक्स्ट कौन सा एट्रिब्यूट देता है?",
+                questionHinglish = "<img> ke liye alternative text kaunsa attribute deta hai?",
+                options = listOf("title", "alt", "caption", "aria-img"),
+                correctIndex = 1,
+                explanationEn = "The alt attribute supplies accessible text alternatives for images."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What does loading=\"lazy\" do on an image?", "Defers loading off-screen images until the user scrolls near them.")
+            )
+        ),
+
+        // ==================== CSS3 TRACK ====================
+        CurriculumLesson(
+            id = "css_flexbox",
+            track = CurriculumTrack.CSS3,
+            unitTitle = "CSS3 · Modern Layouts",
+            number = 1,
+            title = "Flexbox Alignment Mastery",
+            difficulty = "Beginner",
+            xpReward = 30,
+            fileName = "lesson_css_1.css",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Flexbox arranges items along one axis cleanly with display: flex, justify-content, align-items, and gap.",
+            summaryHi = "Flexbox में display: flex, justify-content और gap से एलिमेंट्स आसानी से संरेखित होते हैं।",
+            summaryHinglish = "Toolbar aur cards ko align karne ke liye display: flex, justify-content aur align-items use karo.",
+            hint = "Include display: flex, justify-content, and align-items.",
+            starterCode = ".toolbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px;\n}",
+            solutionCode = ".toolbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px;\n}",
+            walkthrough = listOf(
+                CodeWalkthroughLine("display: flex;", "Turns the container into a flex formatting context.", "कंटेनर को Flexbox लेआउट में बदलता है।", "Container ko flex layout mein convert karta hai."),
+                CodeWalkthroughLine("justify-content: space-between;", "Pushes first and last items to opposite edges.", "आइटम्स के बीच बराबर स्थान बाँटता है।", "Items ke beech equal spacing distribute karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Valid Flexbox rule properties",
+                    requiredWebPatterns = listOf("display:", "flex", "justify-content:", "align-items:")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which property aligns flex items along the cross axis?",
+                questionHi = "कौन सी प्रॉपर्टी फ्लेक्स आइटम्स को क्रॉस एक्सिस पर संरेखित करती है?",
+                questionHinglish = "Cross axis alignment ke liye kaunsi Flexbox property hoti hai?",
+                options = listOf("justify-content", "align-items", "flex-grow", "order"),
+                correctIndex = 1,
+                explanationEn = "justify-content aligns along the main axis; align-items aligns along the cross axis."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("When should you choose CSS Grid over Flexbox?", "Use Flexbox for 1D rows/columns and CSS Grid for 2D row-and-column layouts.")
+            )
+        ),
+        CurriculumLesson(
+            id = "css_grid_responsive",
+            track = CurriculumTrack.CSS3,
+            unitTitle = "CSS3 · Modern Layouts",
+            number = 2,
+            title = "Responsive CSS Grid",
+            difficulty = "Intermediate",
+            xpReward = 35,
+            fileName = "lesson_css_2.css",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Create responsive multi-column grids without media queries using repeat(auto-fit, minmax(220px, 1fr)).",
+            summaryHi = "grid-template-columns और auto-fit से बिना मीडिया क्वेरी के रिस्पॉन्सिव ग्रिड बनाएँ।",
+            summaryHinglish = "display: grid aur grid-template-columns se har screen size par fit hone wale cards banao.",
+            hint = "Include display: grid and grid-template-columns.",
+            starterCode = ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 16px;\n}",
+            solutionCode = ".cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 16px;\n}",
+            walkthrough = listOf(
+                CodeWalkthroughLine("grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));", "Automatically fits as many 220px+ columns as available width allows.", "स्क्रीन की चौड़ाई के अनुसार कॉलम स्वतः समायोजित करता है।", "Screen width ke hisaab se automatic columns adjust karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Valid responsive CSS Grid",
+                    requiredWebPatterns = listOf("display:", "grid", "grid-template-columns:")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does the '1fr' unit mean in CSS Grid?",
+                questionHi = "CSS Grid में '1fr' इकाई का क्या अर्थ है?",
+                questionHinglish = "CSS Grid mein '1fr' unit ka kya matlab hota hai?",
+                options = listOf("1 frame per second", "1 fraction of available space", "1 fixed rem", "1 full row"),
+                correctIndex = 1,
+                explanationEn = "fr represents a fractional unit of the remaining free space in the grid container."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What is the CSS Box Model?", "Content, Padding, Border, and Margin surrounding every HTML element.")
+            )
+        ),
+
+        // ==================== JAVASCRIPT TRACK ====================
+        CurriculumLesson(
+            id = "js_dom_events",
+            track = CurriculumTrack.JAVASCRIPT,
+            unitTitle = "JavaScript ES6+ · Interactivity",
+            number = 1,
+            title = "DOM Selection & Event Listeners",
+            difficulty = "Beginner",
+            xpReward = 30,
+            fileName = "lesson_js_1.js",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Select page elements using document.querySelector and attach event handlers with addEventListener.",
+            summaryHi = "document.querySelector से एलिमेंट चुनें और addEventListener से क्लिक इवेंट हैंडल करें।",
+            summaryHinglish = "querySelector se button select karo aur addEventListener('click', ...) lagao.",
+            hint = "Include querySelector, addEventListener, and console.log.",
+            starterCode = "const btn = document.querySelector('#run-btn');\nbtn.addEventListener('click', () => {\n  console.log('Button clicked!');\n});",
+            solutionCode = "const btn = document.querySelector('#run-btn');\nbtn.addEventListener('click', () => {\n  console.log('Button clicked!');\n});",
+            walkthrough = listOf(
+                CodeWalkthroughLine("const btn = document.querySelector('#run-btn');", "Finds the first element matching CSS selector #run-btn.", "#run-btn वाला पहला DOM एलिमेंट खोजता है।", "CSS selector se button element find karta hai."),
+                CodeWalkthroughLine("btn.addEventListener('click', () => { ... });", "Runs the arrow callback whenever the button is clicked.", "क्लिक होने पर कॉलबैक फ़ंक्शन चलाता है।", "Button click par arrow function run karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Uses querySelector and addEventListener",
+                    requiredWebPatterns = listOf("querySelector", "addEventListener", "console.log")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which keyword declares a block-scoped variable that cannot be reassigned?",
+                questionHi = "कौन सा कीवर्ड ऐसा ब्लॉक-स्कोप वेरिएबल बनाता है जिसे दोबारा असाइन नहीं किया जा सकता?",
+                questionHinglish = "Reassign na hone wala block-scoped variable kis keyword se declare hota hai?",
+                options = listOf("var", "let", "const", "static"),
+                correctIndex = 2,
+                explanationEn = "const creates a read-only block-scoped binding."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between == and === in JavaScript?", "== performs type coercion before comparing; === checks both value and type strictly.")
+            )
+        ),
+        CurriculumLesson(
+            id = "js_async_fetch",
+            track = CurriculumTrack.JAVASCRIPT,
+            unitTitle = "JavaScript ES6+ · Async",
+            number = 2,
+            title = "Async / Await & Fetch API",
+            difficulty = "Intermediate",
+            xpReward = 40,
+            fileName = "lesson_js_2.js",
+            verificationKind = VerificationKind.WEB_STRUCTURE,
+            summaryEn = "Write readable asynchronous code using async/await and parse HTTP responses with response.json().",
+            summaryHi = "async/await और fetch() से नेटवर्क से JSON डेटा साफ़ तरीके से लोड करें।",
+            summaryHinglish = "async function banao, await fetch() call karo aur await res.json() parse karo.",
+            hint = "Include async, await, fetch(, and .json().",
+            starterCode = "async function loadTodos() {\n  const res = await fetch('/data.json');\n  const data = await res.json();\n  console.log(data);\n}",
+            solutionCode = "async function loadTodos() {\n  const res = await fetch('/data.json');\n  const data = await res.json();\n  console.log(data);\n}",
+            walkthrough = listOf(
+                CodeWalkthroughLine("const res = await fetch('/data.json');", "Awaits the HTTP Response promise without blocking the UI.", "UI को रोके बिना नेटवर्क उत्तर की प्रतीक्षा करता है।", "Non-blocking tarike se response aane ka wait karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Valid async/await fetch flow",
+                    requiredWebPatterns = listOf("async", "await", "fetch(", ".json()")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does an async function always return?",
+                questionHi = "एक async फ़ंक्शन हमेशा क्या लौटाता है?",
+                questionHinglish = "async function hamesha kya return karta hai?",
+                options = listOf("A String", "A Promise", "An Array", "undefined"),
+                correctIndex = 1,
+                explanationEn = "Even if you return a plain value, an async function wraps it in a resolved Promise."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("How do you catch errors in async/await code?", "Wrap awaited calls inside a try { ... } catch (err) { ... } block.")
+            )
+        ),
+
+        // ==================== CS FUNDAMENTALS TRACK ====================
+        CurriculumLesson(
+            id = "cs_boolean_gates",
+            track = CurriculumTrack.CS_FUNDAMENTALS,
+            unitTitle = "CS Core · Boolean Logic",
+            number = 1,
+            title = "Truth Tables & De Morgan's Laws",
+            difficulty = "Core CS",
+            xpReward = 35,
+            fileName = "cs_demorgan.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Verify De Morgan's Law: not (A and B) == (not A) or (not B) across every boolean input pair programmatically.",
+            summaryHi = "डी मॉर्गन के नियम not (A and B) == (not A) or (not B) को सत्य सारणी से सिद्ध करें।",
+            summaryHinglish = "Python loop se truth table print karke De Morgan's Law prove karo.",
+            hint = "Verify not (a and b) == ((not a) or (not b)) for all 4 combinations.",
+            starterCode = "all_valid = True\nfor a in (False, True):\n    for b in (False, True):\n        lhs = not (a and b)\n        rhs = (not a) or (not b)\n        print(a, b, \"->\", lhs == rhs)\n        all_valid = all_valid and (lhs == rhs)\nprint(\"De Morgan Verified:\", all_valid)",
+            solutionCode = "all_valid = True\nfor a in (False, True):\n    for b in (False, True):\n        lhs = not (a and b)\n        rhs = (not a) or (not b)\n        print(a, b, \"->\", lhs == rhs)\n        all_valid = all_valid and (lhs == rhs)\nprint(\"De Morgan Verified:\", all_valid)",
+            walkthrough = listOf(
+                CodeWalkthroughLine("lhs = not (a and b)", "NAND gate output.", "NAND गेट का आउटपुट।", "NAND gate ki value nikalta hai."),
+                CodeWalkthroughLine("rhs = (not a) or (not b)", "OR of inverted inputs — identical by De Morgan's Law.", "उल्टे इनपुट का OR — डी मॉर्गन नियम के बराबर।", "De Morgan law ke hisaab se bilkul barabar aata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Proves De Morgan's Law for all 4 rows",
+                    expectedOutputContains = listOf("De Morgan Verified: True")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which logic gates are called Universal Gates?",
+                questionHi = "किन लॉजिक गेट्स को यूनिवर्सल गेट कहा जाता है?",
+                questionHinglish = "Kaun se gates ko Universal Gates kehte hain?",
+                options = listOf("AND & OR", "NAND & NOR", "XOR & NOT", "AND & NOT"),
+                correctIndex = 1,
+                explanationEn = "Any boolean function can be constructed using only NAND gates or only NOR gates."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("State both of De Morgan's Theorems.", "1) (A·B)' = A' + B'   2) (A + B)' = A' · B'")
+            )
+        ),
+
+        // ==================== GIT & APIS TRACK ====================
+        CurriculumLesson(
+            id = "git_json_api",
+            track = CurriculumTrack.GIT_APIS,
+            unitTitle = "Developer Tooling · JSON & HTTP",
+            number = 1,
+            title = "Parsing JSON API Payloads",
+            difficulty = "Practical",
+            xpReward = 35,
+            fileName = "api_json_parse.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "REST APIs exchange JSON payloads. Use Python's built-in json.loads() to parse API responses and extract fields safely.",
+            summaryHi = "REST APIs JSON डेटा भेजती हैं। Python के json.loads() से रिस्पॉन्स पार्स करें।",
+            summaryHinglish = "Real APIs JSON bhejti hain — json.loads() se string ko Python dict mein convert karke read karo.",
+            hint = "Parse the JSON string with json.loads() and print status and project name.",
+            starterCode = "import json\npayload = '{\"status\": 200, \"repo\": \"PyStudio\", \"stars\": 42}'\ndata = json.loads(payload)\nprint(f\"HTTP {data['status']} - {data['repo']} ({data['stars']})\")",
+            solutionCode = "import json\npayload = '{\"status\": 200, \"repo\": \"PyStudio\", \"stars\": 42}'\ndata = json.loads(payload)\nprint(f\"HTTP {data['status']} - {data['repo']} ({data['stars']})\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("data = json.loads(payload)", "Converts a JSON string into a Python dictionary.", "JSON स्ट्रिंग को Python डिक्शनरी में बदलता है।", "JSON text ko Python dict banata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Parses JSON payload accurately",
+                    expectedOutputContains = listOf("HTTP 200 - PyStudio (42)")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which HTTP status code indicates a resource was not found?",
+                questionHi = "कौन सा HTTP स्टेटस कोड दर्शाता है कि संसाधन नहीं मिला?",
+                questionHinglish = "Resource not found ke liye kaunsa HTTP status code hota hai?",
+                options = listOf("200", "201", "404", "500"),
+                correctIndex = 2,
+                explanationEn = "404 Not Found means the requested URL does not match any resource."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between git commit and git push?", "git commit saves a snapshot to your local repository; git push uploads local commits to a remote server.")
+            )
+        ),
+
+        // ==================== DSA TRACK ====================
+        CurriculumLesson(
+            id = "dsa_binary_search",
+            track = CurriculumTrack.DSA,
+            unitTitle = "DSA · Searching Algorithms",
+            number = 1,
+            title = "Binary Search in O(log n)",
+            difficulty = "Intermediate",
+            xpReward = 45,
+            fileName = "dsa_binary_search.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Binary search halves the sorted search range on every step, locating targets in O(log n) time instead of O(n).",
+            summaryHi = "बाइनरी सर्च सॉर्टेड लिस्ट को हर चरण में आधा करके O(log n) समय में मान खोजती है।",
+            summaryHinglish = "Sorted list par binary search implement karo jo har step mein range aadhi kar de.",
+            hint = "Return the index of target in arr, or -1 if not present.",
+            starterCode = "def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\ndata = [4, 12, 19, 27, 42, 65]\nprint(\"Index of 42:\", binary_search(data, 42))",
+            solutionCode = "def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\ndata = [4, 12, 19, 27, 42, 65]\nprint(\"Index of 42:\", binary_search(data, 42))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("mid = (low + high) // 2", "Computes middle index of active window.", "वर्तमान सीमा का मध्य इंडेक्स निकालता है।", "Active range ka middle index nikalta hai."),
+                CodeWalkthroughLine("if arr[mid] < target: low = mid + 1", "Discards left half because array is sorted.", "बायाँ आधा भाग छोड़ देता है क्योंकि लिस्ट सॉर्टेड है।", "Sorted hone ki wajah se left half discard kar deta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Finds 42 at index 4",
+                    expectedOutputContains = listOf("4")
+                ),
+                AssessmentTestCase(
+                    label = "Returns -1 when target missing and finds edge items",
+                    appendedPythonCheck = "\nassert binary_search([1, 3, 5, 7], 1) == 0\nassert binary_search([1, 3, 5, 7], 9) == -1\nprint('BS_OK')",
+                    expectedOutputContains = listOf("BS_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What prerequisite must an array satisfy before using Binary Search?",
+                questionHi = "बाइनरी सर्च चलाने से पहले एरे की क्या शर्त होती है?",
+                questionHinglish = "Binary Search chalane ke liye array ka kaisa hona zaroori hai?",
+                options = listOf("Contains only positive numbers", "Must be sorted", "Even length", "No duplicate digits"),
+                correctIndex = 1,
+                explanationEn = "Binary Search relies on sorted ordering to discard half the search space each iteration."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What is the worst-case time complexity of Binary Search?", "O(log n), compared to O(n) for Linear Search.")
+            )
+        ),
+        CurriculumLesson(
+            id = "dsa_bubble_sort",
+            track = CurriculumTrack.DSA,
+            unitTitle = "DSA · Sorting Algorithms",
+            number = 2,
+            title = "Bubble Sort with Early Exit",
+            difficulty = "Intermediate",
+            xpReward = 45,
+            fileName = "dsa_bubble_sort.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Bubble Sort repeatedly compares adjacent elements and swaps out-of-order pairs. Adding a swapped flag achieves O(n) best-case performance on already sorted lists.",
+            summaryHi = "बबल सॉर्ट पास-पास के तत्वों की तुलना कर उन्हें स्वैप करता है।",
+            summaryHinglish = "Adjacent elements compare karke swap karo aur swapped flag se already-sorted list par early exit karo.",
+            hint = "Implement bubble_sort(nums) returning a sorted list.",
+            starterCode = "def bubble_sort(nums):\n    arr = list(nums)\n    n = len(arr)\n    for i in range(n):\n        swapped = False\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n                swapped = True\n        if not swapped:\n            break\n    return arr\n\nprint(bubble_sort([64, 25, 12, 22, 11]))",
+            solutionCode = "def bubble_sort(nums):\n    arr = list(nums)\n    n = len(arr)\n    for i in range(n):\n        swapped = False\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n                swapped = True\n        if not swapped:\n            break\n    return arr\n\nprint(bubble_sort([64, 25, 12, 22, 11]))",
+            walkthrough = listOf(
+                CodeWalkthroughLine("arr[j], arr[j + 1] = arr[j + 1], arr[j]", "Python tuple unpacking swaps two elements cleanly.", "Python टपल अनपैकिंग से दोनों मान बदलता है।", "Single line mein dono values swap kar deta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Sorts [64, 25, 12, 22, 11]",
+                    expectedOutputContains = listOf("[11, 12, 22, 25, 64]")
+                ),
+                AssessmentTestCase(
+                    label = "Handles reverse-sorted and empty lists",
+                    appendedPythonCheck = "\nassert bubble_sort([3, 2, 1]) == [1, 2, 3]\nassert bubble_sort([]) == []\nprint('SORT_OK')",
+                    expectedOutputContains = listOf("SORT_OK")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What is the worst-case time complexity of Bubble Sort?",
+                questionHi = "बबल सॉर्ट की सबसे खराब समय जटिलता क्या है?",
+                questionHinglish = "Bubble Sort ki worst-case time complexity kya hoti hai?",
+                options = listOf("O(1)", "O(log n)", "O(n)", "O(n^2)"),
+                correctIndex = 3,
+                explanationEn = "Nested loops perform up to n*(n-1)/2 comparisons -> O(n^2)."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Is Bubble Sort a stable sorting algorithm?", "Yes, equal elements preserve their relative input order because swaps occur only on strict >.")
+            )
+        )
+    )
+
+    fun lessonsFor(track: CurriculumTrack): List<CurriculumLesson> =
+        lessons.filter { it.track == track }
+
+    fun findById(id: String): CurriculumLesson? =
+        lessons.firstOrNull { it.id == id }
+
+    /**
+     * Validates schema integrity of the entire curriculum catalog for automated testing.
+     * Returns an empty list if every lesson has unique IDs, non-empty multilingual summaries,
+     * valid MCQ indices, and at least one verification test case.
+     */
+    fun validateCurriculumSchema(): List<String> {
+        val errors = mutableListOf<String>()
+        val seenIds = mutableSetOf<String>()
+        for (lesson in lessons) {
+            if (!seenIds.add(lesson.id)) errors += "Duplicate lesson id: ${lesson.id}"
+            if (lesson.title.isBlank()) errors += "Blank title in ${lesson.id}"
+            if (lesson.summaryEn.isBlank() || lesson.summaryHi.isBlank() || lesson.summaryHinglish.isBlank()) {
+                errors += "Missing multilingual summary in ${lesson.id}"
+            }
+            if (lesson.starterCode.isBlank() || lesson.solutionCode.isBlank()) {
+                errors += "Blank code in ${lesson.id}"
+            }
+            if (lesson.testCases.isEmpty()) errors += "No test cases in ${lesson.id}"
+            if (lesson.mcq.correctIndex !in lesson.mcq.options.indices) {
+                errors += "Invalid MCQ answer index in ${lesson.id}"
+            }
+        }
+        return errors
+    }
+}

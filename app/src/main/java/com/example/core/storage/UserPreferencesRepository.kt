@@ -18,10 +18,10 @@ import kotlinx.coroutines.flow.map
 private val Context.pyStudioDataStore: DataStore<Preferences> by preferencesDataStore(name = "pystudio_settings")
 
 data class UserPreferences(
-    val themeMode: IdeThemeMode = IdeThemeMode.LIQUID_GLASS_DARK,
-    val accentPreset: AccentPreset = AccentPreset.ICE_BLUE,
-    val glassIntensity: Float = 0.72f,
-    val blurStrength: Float = 22f,
+    val themeMode: IdeThemeMode = IdeThemeMode.AMOLED_BLACK,
+    val accentPreset: AccentPreset = AccentPreset.SAPPHIRE,
+    val glassIntensity: Float = 0.68f,
+    val blurStrength: Float = 20f,
     val reducedTransparency: Boolean = false,
     val reducedMotion: Boolean = false,
     val highContrast: Boolean = false,
@@ -32,7 +32,17 @@ data class UserPreferences(
     val showLineNumbers: Boolean = true,
     val hapticFeedback: Boolean = true,
     val showCodingToolbar: Boolean = true,
-    val autoSave: Boolean = true
+    val autoSave: Boolean = true,
+    // Phase 6 preferences
+    val onboardingCompleted: Boolean = false,
+    val onboardingMode: String = "INDEPENDENT", // CLASSROOM, INDEPENDENT, OFFLINE
+    val explanationLanguage: String = "English", // English, Hindi, Hinglish
+    val academicTrack: String = "CLASS_XI", // CLASS_XI, CLASS_XII, INDEPENDENT
+    val dailyGoalXp: Int = 50,
+    val ttsNarrationEnabled: Boolean = false,
+    val aiAssistantConsented: Boolean = false,
+    val browserSearchEngine: String = "DuckDuckGo",
+    val executionTimeoutSec: Int = 15
 ) {
     fun toGlassSettings(): GlassVisualSettings = GlassVisualSettings(
         glassIntensity = glassIntensity,
@@ -60,16 +70,25 @@ class UserPreferencesRepository(private val context: Context) {
         val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val SHOW_CODING_TOOLBAR = booleanPreferencesKey("show_coding_toolbar")
         val AUTO_SAVE = booleanPreferencesKey("auto_save")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val ONBOARDING_MODE = stringPreferencesKey("onboarding_mode")
+        val EXPLANATION_LANGUAGE = stringPreferencesKey("explanation_language")
+        val ACADEMIC_TRACK = stringPreferencesKey("academic_track")
+        val DAILY_GOAL_XP = intPreferencesKey("daily_goal_xp")
+        val TTS_NARRATION = booleanPreferencesKey("tts_narration_enabled")
+        val AI_CONSENTED = booleanPreferencesKey("ai_assistant_consented")
+        val SEARCH_ENGINE = stringPreferencesKey("browser_search_engine")
+        val EXEC_TIMEOUT_SEC = intPreferencesKey("execution_timeout_sec")
     }
 
     val preferences: Flow<UserPreferences> = context.pyStudioDataStore.data.map { prefs ->
         UserPreferences(
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { IdeThemeMode.valueOf(it) }.getOrNull() }
-                ?: IdeThemeMode.LIQUID_GLASS_DARK,
+                ?: IdeThemeMode.AMOLED_BLACK,
             accentPreset = prefs[Keys.ACCENT_PRESET]?.let { runCatching { AccentPreset.valueOf(it) }.getOrNull() }
-                ?: AccentPreset.ICE_BLUE,
-            glassIntensity = prefs[Keys.GLASS_INTENSITY] ?: 0.72f,
-            blurStrength = prefs[Keys.BLUR_STRENGTH] ?: 22f,
+                ?: AccentPreset.SAPPHIRE,
+            glassIntensity = prefs[Keys.GLASS_INTENSITY] ?: 0.68f,
+            blurStrength = prefs[Keys.BLUR_STRENGTH] ?: 20f,
             reducedTransparency = prefs[Keys.REDUCED_TRANSPARENCY] ?: false,
             reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false,
             highContrast = prefs[Keys.HIGH_CONTRAST] ?: false,
@@ -80,7 +99,16 @@ class UserPreferencesRepository(private val context: Context) {
             showLineNumbers = prefs[Keys.SHOW_LINE_NUMBERS] ?: true,
             hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
             showCodingToolbar = prefs[Keys.SHOW_CODING_TOOLBAR] ?: true,
-            autoSave = prefs[Keys.AUTO_SAVE] ?: true
+            autoSave = prefs[Keys.AUTO_SAVE] ?: true,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            onboardingMode = prefs[Keys.ONBOARDING_MODE] ?: "INDEPENDENT",
+            explanationLanguage = prefs[Keys.EXPLANATION_LANGUAGE] ?: "English",
+            academicTrack = prefs[Keys.ACADEMIC_TRACK] ?: "CLASS_XI",
+            dailyGoalXp = prefs[Keys.DAILY_GOAL_XP] ?: 50,
+            ttsNarrationEnabled = prefs[Keys.TTS_NARRATION] ?: false,
+            aiAssistantConsented = prefs[Keys.AI_CONSENTED] ?: false,
+            browserSearchEngine = prefs[Keys.SEARCH_ENGINE] ?: "DuckDuckGo",
+            executionTimeoutSec = prefs[Keys.EXEC_TIMEOUT_SEC] ?: 15
         )
     }
 
@@ -99,4 +127,17 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setHapticFeedback(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = v }
     suspend fun setShowCodingToolbar(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.SHOW_CODING_TOOLBAR] = v }
     suspend fun setAutoSave(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.AUTO_SAVE] = v }
+    suspend fun completeOnboarding(mode: String, language: String, track: String) = context.pyStudioDataStore.edit {
+        it[Keys.ONBOARDING_COMPLETED] = true
+        it[Keys.ONBOARDING_MODE] = mode
+        it[Keys.EXPLANATION_LANGUAGE] = language
+        it[Keys.ACADEMIC_TRACK] = track
+    }
+    suspend fun setExplanationLanguage(lang: String) = context.pyStudioDataStore.edit { it[Keys.EXPLANATION_LANGUAGE] = lang }
+    suspend fun setAcademicTrack(track: String) = context.pyStudioDataStore.edit { it[Keys.ACADEMIC_TRACK] = track }
+    suspend fun setDailyGoalXp(xp: Int) = context.pyStudioDataStore.edit { it[Keys.DAILY_GOAL_XP] = xp.coerceIn(20, 300) }
+    suspend fun setTtsNarration(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.TTS_NARRATION] = v }
+    suspend fun setAiConsent(v: Boolean) = context.pyStudioDataStore.edit { it[Keys.AI_CONSENTED] = v }
+    suspend fun setBrowserSearchEngine(engine: String) = context.pyStudioDataStore.edit { it[Keys.SEARCH_ENGINE] = engine }
+    suspend fun setExecutionTimeoutSec(sec: Int) = context.pyStudioDataStore.edit { it[Keys.EXEC_TIMEOUT_SEC] = sec.coerceIn(5, 60) }
 }

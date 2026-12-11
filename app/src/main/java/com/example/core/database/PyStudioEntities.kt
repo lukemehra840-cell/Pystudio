@@ -28,7 +28,10 @@ data class LessonProgressEntity(
     @PrimaryKey val lessonId: String,
     val completed: Boolean = false,
     val completedAt: Long = 0L,
-    val savedCode: String = ""
+    val savedCode: String = "",
+    val score: Int = 100,
+    val courseId: String = "python",
+    val syncedToCloud: Boolean = false
 )
 
 @Entity(tableName = "run_history")
@@ -62,4 +65,49 @@ data class AcademyStatsEntity(
     val todayXp: Int = 0,
     val gamificationEnabled: Boolean = true,
     val explanationLanguage: String = "English" // "English", "Hindi", "Hinglish"
+)
+
+@Entity(tableName = "practical_records")
+data class PracticalRecordEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val programNumber: Int = 1,
+    val title: String,
+    val classLevel: String = "CLASS_XI", // CLASS_XI, CLASS_XII, INDEPENDENT
+    val aim: String,
+    val algorithm: String = "",
+    val sourceCode: String,
+    val output: String = "",
+    val remarks: String = "",
+    val syncedToCloud: Boolean = false,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "local_notifications")
+data class LocalNotificationEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val body: String,
+    val category: String = "announcement", // announcement, assignment, marks, doubt_reply, local_sync
+    val read: Boolean = false,
+    val classroomId: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "sql_history")
+data class SqlHistoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dbName: String,
+    val query: String,
+    val rowCount: Int,
+    val durationMs: Long,
+    val success: Boolean,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "resource_bookmarks")
+data class ResourceBookmarkEntity(
+    @PrimaryKey val resourceId: String,
+    val title: String,
+    val category: String,
+    val savedAt: Long = System.currentTimeMillis()
 )
