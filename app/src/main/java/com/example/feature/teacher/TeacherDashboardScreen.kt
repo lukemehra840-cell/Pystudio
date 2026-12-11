@@ -78,7 +78,7 @@ fun TeacherDashboardScreen(
     students: List<CloudUserProfile> = emptyList(),
     initialSection: Int = 0, // 0=Overview, 1=Classes, 2=Create, 3=Submissions
     onSelectClassroom: (CloudClassroom) -> Unit,
-    onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit,
+    onCreateAssignment: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String, assignmentType: String, quizQuestionsJson: String) -> Unit,
     onPublishLesson: (classroomId: String, title: String, summary: String, bodyMarkdown: String, starterCode: String, language: String) -> Unit = { _, _, _, _, _, _ -> },
     onPublishAnnouncement: (classroomId: String, memberUids: List<String>, title: String, body: String) -> Unit = { _, _, _, _ -> },
     onGradeSubmission: (submissionId: String, marksAwarded: Long, feedback: String, status: String) -> Unit,
@@ -437,25 +437,96 @@ fun TeacherDashboardScreen(
             }
         }
 
-        // Create Assignment Sheet
+        // Create Assignment / Quiz / Homework Sheet
         PyStudioExpandableBottomSheet(
             visible = showCreateAssignment && selectedClassroom != null,
-            title = "Publish Assignment",
+            title = "Publish Assignment, Quiz or Homework",
             subtitle = "Automatically delivered to students in ${selectedClassroom?.name ?: "class"}.",
             initialDetent = SheetDetent.EXPANDED,
             availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
             onDismiss = { showCreateAssignment = false },
             testTagName = "teacher_create_assignment_sheet"
         ) {
+            var assignmentType by remember { mutableStateOf("ASSIGNMENT") }
             var title by remember { mutableStateOf("") }
             var instructions by remember { mutableStateOf("") }
             var starterCode by remember { mutableStateOf("# Starter code\n") }
             var maxMarks by remember { mutableStateOf("10") }
             var dueLabel by remember { mutableStateOf("This Friday") }
+            var quizDraftQuestions by remember { mutableStateOf<List<Triple<String, List<String>, Int>>>(emptyList()) }
+            var qPrompt by remember { mutableStateOf("") }
+            var qOptA by remember { mutableStateOf("") }
+            var qOptB by remember { mutableStateOf("") }
+            var qOptC by remember { mutableStateOf("") }
+            var qOptD by remember { mutableStateOf("") }
+            var qCorrect by remember { mutableStateOf(0) }
+
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("ASSIGNMENT" to "Coding", "QUIZ" to "Quiz / Test", "HOMEWORK" to "Homework").forEach { (typeKey, typeLabel) ->
+                        val active = assignmentType == typeKey
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                .border(0.75.dp, if (active) accent else tokens.dividerColor, RoundedCornerShape(10.dp))
+                                .clickable { assignmentType = typeKey }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(typeLabel, style = MaterialTheme.typography.labelMedium, color = if (active) accent else tokens.strongText)
+                        }
+                    }
+                }
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = instructions, onValueChange = { instructions = it }, label = { Text("Instructions") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = starterCode, onValueChange = { starterCode = it }, label = { Text("Starter Code") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = instructions, onValueChange = { instructions = it }, label = { Text("Instructions") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+
+                if (assignmentType == "ASSIGNMENT") {
+                    OutlinedTextField(value = starterCode, onValueChange = { starterCode = it }, label = { Text("Starter Code") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                } else if (assignmentType == "QUIZ") {
+                    Text("Quiz Questions (${quizDraftQuestions.size} added)", style = MaterialTheme.typography.labelLarge, color = accent)
+                    quizDraftQuestions.forEachIndexed { idx, item ->
+                        Text("${idx + 1}. ${item.first} (Ans: Option ${'A' + item.third})", style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
+                    }
+                    OutlinedTextField(value = qPrompt, onValueChange = { qPrompt = it }, label = { Text("Question") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(value = qOptA, onValueChange = { qOptA = it }, label = { Text("Option A") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = qOptB, onValueChange = { qOptB = it }, label = { Text("Option B") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(value = qOptC, onValueChange = { qOptC = it }, label = { Text("Option C") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = qOptD, onValueChange = { qOptD = it }, label = { Text("Option D") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Correct:", style = MaterialTheme.typography.labelSmall, color = tokens.subtleText)
+                        listOf("A", "B", "C", "D").forEachIndexed { idx, lbl ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (qCorrect == idx) accent.copy(alpha = 0.20f) else tokens.surfaceGlass)
+                                    .clickable { qCorrect = idx }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(lbl, style = MaterialTheme.typography.labelMedium, color = if (qCorrect == idx) accent else tokens.strongText)
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        OutlinedButton(
+                            onClick = {
+                                val opts = listOf(qOptA.trim(), qOptB.trim(), qOptC.trim(), qOptD.trim())
+                                if (qPrompt.isNotBlank() && opts.all { it.isNotBlank() }) {
+                                    quizDraftQuestions = quizDraftQuestions + Triple(qPrompt.trim(), opts, qCorrect)
+                                    qPrompt = ""; qOptA = ""; qOptB = ""; qOptC = ""; qOptD = ""; qCorrect = 0
+                                }
+                            },
+                            enabled = qPrompt.isNotBlank() && qOptA.isNotBlank() && qOptB.isNotBlank() && qOptC.isNotBlank() && qOptD.isNotBlank()
+                        ) {
+                            Text("Add Q")
+                        }
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = maxMarks, onValueChange = { maxMarks = it.filter(Char::isDigit) }, label = { Text("Max Marks") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(value = dueLabel, onValueChange = { dueLabel = it }, label = { Text("Due Date") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -463,13 +534,40 @@ fun TeacherDashboardScreen(
                 Button(
                     onClick = {
                         val cls = selectedClassroom ?: return@Button
-                        onCreateAssignment(cls.id, title, instructions, "Python", starterCode, maxMarks.toLongOrNull() ?: 10L, dueLabel)
+                        val quizJson = if (assignmentType == "QUIZ" && quizDraftQuestions.isNotEmpty()) {
+                            val arr = org.json.JSONArray()
+                            quizDraftQuestions.forEach { (q, opts, ans) ->
+                                val obj = org.json.JSONObject()
+                                obj.put("q", q)
+                                obj.put("opts", org.json.JSONArray(opts))
+                                obj.put("ans", ans)
+                                arr.put(obj)
+                            }
+                            arr.toString()
+                        } else ""
+                        onCreateAssignment(
+                            cls.id,
+                            title,
+                            instructions,
+                            if (assignmentType == "ASSIGNMENT") "Python" else assignmentType,
+                            if (assignmentType == "ASSIGNMENT") starterCode else "",
+                            maxMarks.toLongOrNull() ?: 10L,
+                            dueLabel,
+                            assignmentType,
+                            quizJson
+                        )
                         showCreateAssignment = false
                     },
-                    enabled = title.trim().length >= 2 && instructions.isNotBlank(),
+                    enabled = title.trim().length >= 2 && instructions.isNotBlank() && (assignmentType != "QUIZ" || quizDraftQuestions.isNotEmpty()),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("Publish to Class")
+                    Text(
+                        when (assignmentType) {
+                            "QUIZ" -> "Publish Quiz to Class"
+                            "HOMEWORK" -> "Publish Homework to Class"
+                            else -> "Publish Assignment to Class"
+                        }
+                    )
                 }
             }
         }

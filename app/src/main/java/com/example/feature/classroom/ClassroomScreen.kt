@@ -95,7 +95,7 @@ fun ClassroomScreen(
     onSelectClassroom: (CloudClassroom) -> Unit,
     onJoinByCode: (String) -> Unit,
     onCreateClassroomAsTeacher: (name: String, classLevel: String, section: String, joinCode: String, description: String) -> Unit,
-    onCreateAssignmentAsTeacher: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit = { _, _, _, _, _, _, _ -> },
+    onCreateAssignmentAsTeacher: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String, assignmentType: String, quizQuestionsJson: String) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onSubmitAssignment: (classroomId: String, assignmentId: String, sourceCode: String, runtimeOutput: String) -> Unit,
     onAskDoubt: (classroomId: String, lessonTitle: String, question: String, codeSnippet: String) -> Unit,
     onOpenCodeInEditor: (fileName: String, code: String) -> Unit,
@@ -111,6 +111,7 @@ fun ClassroomScreen(
     var showCreateClassSheet by remember { mutableStateOf(false) }
     var showCreateAssignmentSheet by remember { mutableStateOf(false) }
     var submittingAssignment by remember { mutableStateOf<CloudClassroomAssignment?>(null) }
+    var activeQuizAssignment by remember { mutableStateOf<CloudClassroomAssignment?>(null) }
     var submissionCode by remember { mutableStateOf("") }
     var doubtTopic by remember { mutableStateOf("") }
     var doubtQuestion by remember { mutableStateOf("") }
@@ -476,7 +477,22 @@ fun ClassroomScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(asgn.title, style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                                                val badgeLabel = when (asgn.assignmentType) {
+                                                    "QUIZ" -> "QUIZ"
+                                                    "HOMEWORK" -> "HOMEWORK"
+                                                    else -> "CODING"
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(accent.copy(alpha = 0.14f))
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(badgeLabel, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+                                                }
+                                                Text(asgn.title, style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
+                                            }
                                             Text("${asgn.maxMarks} marks • ${asgn.dueLabel}", style = MaterialTheme.typography.labelSmall, color = accent)
                                         }
                                         Text(asgn.instructions, style = MaterialTheme.typography.bodyMedium, color = tokens.subtleText)
@@ -505,25 +521,50 @@ fun ClassroomScreen(
                                         }
                                         if (mySub?.status != "graded") {
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(
-                                                    onClick = { onOpenCodeInEditor("assignment_${asgn.id.take(6)}.py", asgn.starterCode.ifBlank { "# Write solution here\n" }) },
-                                                    shape = RoundedCornerShape(12.dp)
-                                                ) {
-                                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text("Code in IDE")
-                                                }
-                                                Button(
-                                                    onClick = {
-                                                        submittingAssignment = asgn
-                                                        submissionCode = mySub?.sourceCode ?: asgn.starterCode
-                                                    },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
-                                                    shape = RoundedCornerShape(12.dp)
-                                                ) {
-                                                    Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text(if (mySub != null) "Update Submission" else "Submit Code")
+                                                if (asgn.assignmentType == "QUIZ" && asgn.quizQuestionsJson.isNotBlank()) {
+                                                    Button(
+                                                        onClick = { activeQuizAssignment = asgn },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(if (mySub != null) "Retake Quiz" else "Take Quiz")
+                                                    }
+                                                } else if (asgn.assignmentType == "HOMEWORK") {
+                                                    Button(
+                                                        onClick = {
+                                                            submittingAssignment = asgn
+                                                            submissionCode = mySub?.sourceCode ?: ""
+                                                        },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(if (mySub != null) "Edit Homework" else "Write Homework")
+                                                    }
+                                                } else {
+                                                    OutlinedButton(
+                                                        onClick = { onOpenCodeInEditor("assignment_${asgn.id.take(6)}.py", asgn.starterCode.ifBlank { "# Write solution here\n" }) },
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text("Code in IDE")
+                                                    }
+                                                    Button(
+                                                        onClick = {
+                                                            submittingAssignment = asgn
+                                                            submissionCode = mySub?.sourceCode ?: asgn.starterCode
+                                                        },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(if (mySub != null) "Update Submission" else "Submit Code")
+                                                    }
                                                 }
                                             }
                                         }
@@ -825,7 +866,9 @@ fun ClassroomScreen(
                             asgnLanguage,
                             asgnStarter,
                             asgnMarks.toLongOrNull() ?: 10L,
-                            asgnDue
+                            asgnDue,
+                            "ASSIGNMENT",
+                            ""
                         )
                         showCreateAssignmentSheet = false
                     },
@@ -835,6 +878,81 @@ fun ClassroomScreen(
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text("Publish Assignment")
+                }
+            }
+        }
+
+        // Interactive Student Quiz Runner Sheet
+        val quizAsgn = activeQuizAssignment
+        PyStudioExpandableBottomSheet(
+            visible = quizAsgn != null,
+            title = quizAsgn?.title ?: "Quiz",
+            subtitle = "${quizAsgn?.maxMarks ?: 10} marks • Answer all questions and submit",
+            initialDetent = SheetDetent.EXPANDED,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { activeQuizAssignment = null },
+            testTagName = "student_quiz_runner_sheet"
+        ) {
+            if (quizAsgn != null) {
+                val parsedQuestions = remember(quizAsgn.id, quizAsgn.quizQuestionsJson) {
+                    runCatching {
+                        val arr = org.json.JSONArray(quizAsgn.quizQuestionsJson)
+                        List(arr.length()) { idx ->
+                            val obj = arr.getJSONObject(idx)
+                            val optsArr = obj.getJSONArray("opts")
+                            val opts = List(optsArr.length()) { o -> optsArr.getString(o) }
+                            Triple(obj.getString("q"), opts, obj.optInt("ans", 0))
+                        }
+                    }.getOrDefault(emptyList())
+                }
+                var selectedAnswers by remember(quizAsgn.id) { mutableStateOf<Map<Int, Int>>(emptyMap()) }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    parsedQuestions.forEachIndexed { qIdx, (prompt, opts, _) ->
+                        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Q${qIdx + 1}. $prompt", style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                                opts.forEachIndexed { oIdx, optText ->
+                                    val chosen = selectedAnswers[qIdx] == oIdx
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (chosen) accent.copy(alpha = 0.16f) else tokens.surfaceGlass)
+                                            .clickable { selectedAnswers = selectedAnswers + (qIdx to oIdx) }
+                                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    ) {
+                                        Text("${'A' + oIdx}. $optText", style = MaterialTheme.typography.bodyMedium, color = if (chosen) accent else tokens.strongText)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            val cls = selectedClassroom ?: return@Button
+                            val correctCount = parsedQuestions.indices.count { i -> selectedAnswers[i] == parsedQuestions[i].third }
+                            val answerSummary = parsedQuestions.indices.joinToString("\n") { i ->
+                                val chosenIdx = selectedAnswers[i] ?: -1
+                                val chosenChar = if (chosenIdx in 0..3) ('A' + chosenIdx).toString() else "-"
+                                val correctChar = ('A' + parsedQuestions[i].third).toString()
+                                "Q${i + 1}: Selected $chosenChar (Key: $correctChar)"
+                            }
+                            onSubmitAssignment(
+                                cls.id,
+                                quizAsgn.id,
+                                answerSummary,
+                                "Quiz Score: $correctCount / ${parsedQuestions.size} correct"
+                            )
+                            activeQuizAssignment = null
+                        },
+                        enabled = parsedQuestions.isNotEmpty() && selectedAnswers.size == parsedQuestions.size,
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                    ) {
+                        Text("Submit Quiz (${selectedAnswers.size}/${parsedQuestions.size})")
+                    }
                 }
             }
         }

@@ -117,6 +117,8 @@ data class CloudClassroomAssignment(
     val expectedOutput: String = "",
     val maxMarks: Long = 10L,
     val dueLabel: String = "This week",
+    val assignmentType: String = "ASSIGNMENT",
+    val quizQuestionsJson: String = "",
     val published: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -645,7 +647,9 @@ class FirestoreClassroomRepository(
         language: String,
         starterCode: String,
         maxMarks: Long,
-        dueLabel: String
+        dueLabel: String,
+        assignmentType: String = "ASSIGNMENT",
+        quizQuestionsJson: String = ""
     ): Result<String> {
         auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
         if (title.trim().length < 2) return Result.failure(IllegalArgumentException("Assignment title must be at least 2 characters."))
@@ -665,6 +669,8 @@ class FirestoreClassroomRepository(
                         "expectedOutput" to "",
                         "maxMarks" to maxMarks.coerceIn(1L, 1000L),
                         "dueLabel" to dueLabel.ifBlank { "This week" }.take(60),
+                        "assignmentType" to assignmentType.ifBlank { "ASSIGNMENT" }.take(24),
+                        "quizQuestionsJson" to quizQuestionsJson.take(24_000),
                         "published" to true,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()

@@ -367,7 +367,6 @@ fun HomeDashboardScreen(
                     QuickToolPill("API Client", Icons.Rounded.Http, "quick_tool_api", onOpenApiClient)
                     QuickToolPill("Practicals", Icons.Rounded.Assignment, "quick_tool_practicals", onOpenPracticals)
                     QuickToolPill("Resources", Icons.Rounded.LibraryBooks, "quick_tool_resources", onOpenResources)
-                    QuickToolPill("AI Helper", Icons.Rounded.AutoAwesome, "quick_tool_ai", onOpenAiAssistant)
                 }
             }
         }

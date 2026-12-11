@@ -129,10 +129,10 @@ enum class PrimaryDestination(
         AppRole.STUDENT -> label
         AppRole.TEACHER -> when (this) {
             HOME -> "Overview"
-            LEARN -> "Classes"
-            WORKSPACE -> "Create"
-            CLASSROOM -> "Submissions"
-            PROFILE -> "Profile"
+            LEARN -> "Classroom"
+            WORKSPACE -> "Students"
+            CLASSROOM -> "Assignments"
+            PROFILE -> "More"
         }
         AppRole.ADMIN -> when (this) {
             HOME -> "Dashboard"
@@ -603,7 +603,6 @@ fun LiquidGlassSidebarDrawer(
                                 if (unreadNotificationCount > 0) "Notifications ($unreadNotificationCount)" else "Notifications Inbox",
                                 Icons.Rounded.Notifications
                             ) { onNavigateSecondary(SecondaryScreen.NOTIFICATIONS); onDismiss() },
-                            Triple("AI Study Helper", Icons.Rounded.AutoAwesome) { onDismiss(); onOpenAiAssistant() },
                             Triple("Command Palette", Icons.Rounded.KeyboardCommandKey) { onDismiss(); onOpenCommandPalette() },
                             Triple("Permissions & Privacy", Icons.Rounded.Security) { onNavigateSecondary(SecondaryScreen.PERMISSIONS); onDismiss() },
                             Triple("Settings & Themes", Icons.Rounded.Settings) { onNavigateSecondary(SecondaryScreen.SETTINGS); onDismiss() }

@@ -280,14 +280,14 @@ fun TerminalScreen(
                                     Text("Fix Line ${errorEntry.linkedLine}", style = MaterialTheme.typography.labelSmall, color = accent, modifier = Modifier.padding(horizontal = 10.dp))
                                 }
                             }
-                            if (onAskAiHelp != null) {
+                            if (onBackToEditor != null) {
                                 LiquidGlassPill(
-                                    onClick = { onAskAiHelp("Fix this Python error in ${executionState.activeScriptName}:\n$errText") },
+                                    onClick = onBackToEditor,
                                     modifier = Modifier.height(30.dp)
                                 ) {
                                     Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-                                        Text("Help & Fix", style = MaterialTheme.typography.labelSmall, color = accent)
+                                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                                        Text("Edit Code", style = MaterialTheme.typography.labelSmall, color = accent)
                                     }
                                 }
                             }

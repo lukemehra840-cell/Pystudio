@@ -428,7 +428,7 @@ object CurriculumCatalogBatch2 {
             vivaQuestions = listOf(VivaQa("Difference between map() and forEach()?", "map() returns a new array; forEach() returns undefined."))
         ),
         CurriculumLesson(
-            id = "cs_boolean_gates",
+            id = "cs_logic_gates_xor",
             track = CurriculumTrack.CS_FUNDAMENTALS,
             unitTitle = "CS Core · Boolean Logic",
             number = 3,

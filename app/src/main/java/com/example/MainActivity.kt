@@ -85,7 +85,6 @@ import com.example.core.navigation.LiquidGlassSidebarDrawer
 import com.example.core.navigation.PrimaryDestination
 import com.example.core.navigation.SecondaryScreen
 import com.example.feature.admin.AdminDashboardScreen
-import com.example.feature.ai.AiAssistantSheet
 import com.example.feature.apiclient.ApiClientScreen
 import com.example.feature.auth.LoginScreen
 import com.example.feature.browser.WebBrowserScreen
@@ -169,7 +168,6 @@ fun PyStudioAppRoot(
     var showGlobalNewProject by remember { mutableStateOf(false) }
     var showGlobalNewFile by remember { mutableStateOf(false) }
     var showCommandPalette by remember { mutableStateOf(false) }
-    var showAiSheet by remember { mutableStateOf(false) }
 
     var showSignInScreen by remember { mutableStateOf(false) }
 
@@ -212,8 +210,6 @@ fun PyStudioAppRoot(
 
     if (showCommandPalette) {
         BackHandler { showCommandPalette = false }
-    } else if (showAiSheet) {
-        BackHandler { showAiSheet = false }
     } else if (showGlobalNewProject) {
         BackHandler { showGlobalNewProject = false }
     } else if (uiState.secondaryScreen != SecondaryScreen.NONE) {
@@ -249,7 +245,6 @@ fun PyStudioAppRoot(
             PaletteCommand("open_practicals", "Open Digital Practical Notebook", "Academics", "", Icons.Rounded.Assignment) { vm.openSecondary(SecondaryScreen.PRACTICALS) },
             PaletteCommand("open_resources", "Open Resource Library & Viva Q&A", "Academics", "", Icons.Rounded.LibraryBooks) { vm.openSecondary(SecondaryScreen.RESOURCES) },
             PaletteCommand("open_progress", "Open Progress Analytics", "Academics", "", Icons.Rounded.BarChart) { vm.openSecondary(SecondaryScreen.PROGRESS) },
-            PaletteCommand("open_ai", "Open Optional AI Study Helper", "Assistant", "", Icons.Rounded.AutoAwesome) { showAiSheet = true },
             PaletteCommand("open_servers", "Open Localhost Server Manager", "Tools", "", Icons.Rounded.Dns) { vm.openSecondary(SecondaryScreen.SERVERS) },
             PaletteCommand("open_api_client", "Open REST API Client", "Tools", "", Icons.Rounded.Http) { vm.openSecondary(SecondaryScreen.API_CLIENT) },
             PaletteCommand("open_academy", "Open Coding Academy", "Learning", "", Icons.Rounded.School) { vm.navigateTo(PrimaryDestination.LEARN) },
@@ -321,7 +316,7 @@ fun PyStudioAppRoot(
                         modifier = Modifier
                             .fillMaxSize()
                             .liquidBackdropBlur(
-                                enabled = uiState.isDrawerOpen || showCommandPalette || showGlobalNewProject || showAiSheet,
+                                enabled = uiState.isDrawerOpen || showCommandPalette || showGlobalNewProject,
                                 radiusDp = prefs.blurStrength
                             )
                     ) {
@@ -443,13 +438,7 @@ fun PyStudioAppRoot(
                                         onResetRepl = vm::resetRepl,
                                         onJumpToTraceback = vm::jumpToTraceback,
                                         onOpenDrawer = { vm.setDrawerOpen(true) },
-                                        onBackToEditor = { vm.closeSecondary() },
-                                        onAskAiHelp = { errPrompt ->
-                                            showAiSheet = true
-                                            if (prefs.aiAssistantConsented) {
-                                                vm.submitAiPrompt(errPrompt, includeActiveCode = true)
-                                            }
-                                        }
+                                        onBackToEditor = { vm.closeSecondary() }
                                     )
 
                                     SecondaryScreen.SQL_STUDIO -> SqlStudioScreen(
@@ -619,7 +608,7 @@ fun PyStudioAppRoot(
                                                     onOpenBrowser = { vm.previewWebActiveProject() },
                                                     onOpenServers = { vm.openSecondary(SecondaryScreen.SERVERS) },
                                                     onOpenApiClient = { vm.openSecondary(SecondaryScreen.API_CLIENT) },
-                                                    onOpenAiAssistant = { showAiSheet = true },
+                                                    onOpenAiAssistant = {},
                                                     onOpenCommandPalette = { showCommandPalette = true },
                                                     onOpenDrawer = { vm.setDrawerOpen(true) }
                                                 )
@@ -670,13 +659,7 @@ fun PyStudioAppRoot(
                                                 },
                                                 onOpenNotebook = { vm.openSecondary(SecondaryScreen.NOTEBOOK) },
                                                 onOpenPracticals = { vm.openSecondary(SecondaryScreen.PRACTICALS) },
-                                                onOpenResources = { vm.openSecondary(SecondaryScreen.RESOURCES) },
-                                                onAskAiTutor = { prompt ->
-                                                    showAiSheet = true
-                                                    if (prefs.aiAssistantConsented) {
-                                                        vm.submitAiPrompt(prompt, includeActiveCode = false)
-                                                    }
-                                                }
+                                                onOpenResources = { vm.openSecondary(SecondaryScreen.RESOURCES) }
                                             )
                                             }
 
@@ -857,7 +840,7 @@ fun PyStudioAppRoot(
                         onNewProjectClick = { showGlobalNewProject = true },
                         onStartDebug = { vm.runActiveScript(debugMode = true) },
                         onOpenCommandPalette = { showCommandPalette = true },
-                        onOpenAiAssistant = { showAiSheet = true },
+                        onOpenAiAssistant = {},
                         appRole = cloudAuth.appRole
                     )
 
@@ -873,20 +856,6 @@ fun PyStudioAppRoot(
                             showGlobalNewProject = false
                             zipImportLauncher.launch(arrayOf("application/zip"))
                         }
-                    )
-
-                    // Optional Opt-In AI Study Helper Bottom Sheet (Firebase AI Logic)
-                    AiAssistantSheet(
-                        visible = showAiSheet,
-                        consented = prefs.aiAssistantConsented,
-                        activeFileName = activeTab?.fileName,
-                        activeCodeSnippet = activeTab?.value?.text ?: "",
-                        explanationLanguage = prefs.explanationLanguage,
-                        uiState = aiUiState,
-                        onGrantConsent = { vm.setAiConsent(true) },
-                        onRevokeConsent = { vm.setAiConsent(false) },
-                        onSubmitPrompt = vm::submitAiPrompt,
-                        onDismiss = { showAiSheet = false }
                     )
                 }
             }

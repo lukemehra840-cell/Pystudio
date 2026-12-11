@@ -1144,11 +1144,15 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         language: String,
         starterCode: String,
         maxMarks: Long,
-        dueLabel: String
+        dueLabel: String,
+        assignmentType: String = "ASSIGNMENT",
+        quizQuestionsJson: String = ""
     ) {
         val repo = cloudRepo ?: return
         viewModelScope.launch {
-            val res = repo.createAssignmentAsTeacher(classroomId, title, instructions, language, starterCode, maxMarks, dueLabel)
+            val res = repo.createAssignmentAsTeacher(
+                classroomId, title, instructions, language, starterCode, maxMarks, dueLabel, assignmentType, quizQuestionsJson
+            )
             _cloudAuthState.value = _cloudAuthState.value.copy(
                 statusMessage = res.fold(
                     onSuccess = { "Assignment '$title' published to classroom." },
