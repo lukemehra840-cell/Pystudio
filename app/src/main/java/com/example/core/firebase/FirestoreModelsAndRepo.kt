@@ -251,10 +251,6 @@ class FirestoreClassroomRepository(
                 docRef.set(payload).await()
             } else {
                 val updates = mapOf(
-                    "displayName" to safeName,
-                    "classLevel" to safeClass,
-                    "section" to section.trim().take(24),
-                    "rollNumber" to rollNumber.trim().take(32),
                     "preferredLanguage" to safeLang,
                     "totalXp" to totalXp.coerceIn(0, 10_000_000),
                     "streakDays" to streakDays.coerceIn(0, 10_000),

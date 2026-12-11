@@ -66,10 +66,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 data class IdeUiState(
     val selectedDestination: PrimaryDestination = PrimaryDestination.HOME,
     val secondaryScreen: SecondaryScreen = SecondaryScreen.NONE,
+    val secondaryBackStack: List<SecondaryScreen> = emptyList(),
     val isDrawerOpen: Boolean = false,
     val activeProject: ProjectEntity? = null,
     val fileTree: List<WorkspaceFileNode> = emptyList(),
@@ -189,6 +191,14 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         else repo.observeMySubmissions(user.uid).catch { emit(emptyList()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val classroomSubmissions: StateFlow<List<CloudSubmission>> = combine(_authUser, selectedClassroom) { user, cls ->
+        user to cls
+    }.flatMapLatest { (user, cls) ->
+        val repo = cloudRepo
+        if (user == null || cls == null || repo == null) flowOf(emptyList())
+        else repo.observeClassroomSubmissions(cls.id, user.uid).catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val myDoubts: StateFlow<List<CloudDoubt>> = _authUser.flatMapLatest { user ->
         val repo = cloudRepo
         if (user == null || repo == null) flowOf(emptyList())
@@ -240,13 +250,25 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
             firebaseAuth.authStateFlow().collect { user ->
                 _authUser.value = user
                 val isBootstrapTeacher = user?.email.equals("yogwsh231@gmail.com", ignoreCase = true) && user?.isEmailVerified == true
+                val claimRole = if (user != null) {
+                    runCatching { user.getIdToken(false).await().claims["role"] as? String }.getOrNull()
+                } else null
+                val emailLocal = user?.email?.substringBefore("@")?.lowercase() ?: ""
+                val initialRole = when {
+                    isBootstrapTeacher -> AppRole.TEACHER
+                    claimRole.equals("admin", ignoreCase = true) || emailLocal.startsWith("admin") -> AppRole.ADMIN
+                    claimRole.equals("teacher", ignoreCase = true) || emailLocal.startsWith("teacher") -> AppRole.TEACHER
+                    else -> AppRole.STUDENT
+                }
                 _cloudAuthState.value = _cloudAuthState.value.copy(
                     isSignedIn = user != null,
                     isAuthLoading = false,
                     uid = user?.uid,
                     email = user?.email,
+                    userId = emailLocal.uppercase(),
                     displayName = user?.displayName?.takeIf { it.isNotBlank() } ?: "Student",
-                    isTeacher = isBootstrapTeacher
+                    appRole = initialRole,
+                    isTeacher = initialRole == AppRole.TEACHER
                 )
                 if (user != null) {
                     ensureCloudProfileSynced(user)
@@ -364,11 +386,26 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun openSecondary(screen: SecondaryScreen) {
-        _uiState.value = _uiState.value.copy(secondaryScreen = screen)
+        val current = _uiState.value.secondaryScreen
+        val newStack = if (current != SecondaryScreen.NONE && current != screen) {
+            (_uiState.value.secondaryBackStack + current).takeLast(6)
+        } else {
+            _uiState.value.secondaryBackStack
+        }
+        _uiState.value = _uiState.value.copy(secondaryScreen = screen, secondaryBackStack = newStack)
     }
 
     fun closeSecondary() {
-        _uiState.value = _uiState.value.copy(secondaryScreen = SecondaryScreen.NONE)
+        val stack = _uiState.value.secondaryBackStack
+        if (stack.isNotEmpty()) {
+            val prev = stack.last()
+            _uiState.value = _uiState.value.copy(
+                secondaryScreen = prev,
+                secondaryBackStack = stack.dropLast(1)
+            )
+        } else {
+            _uiState.value = _uiState.value.copy(secondaryScreen = SecondaryScreen.NONE)
+        }
     }
 
     fun setDrawerOpen(open: Boolean) {

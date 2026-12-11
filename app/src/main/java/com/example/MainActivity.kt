@@ -158,6 +158,7 @@ fun PyStudioAppRoot(
     val classroomLessons by vm.classroomLessons.collectAsStateWithLifecycle()
     val classroomAssignments by vm.classroomAssignments.collectAsStateWithLifecycle()
     val mySubmissions by vm.mySubmissions.collectAsStateWithLifecycle()
+    val classroomSubmissions by vm.classroomSubmissions.collectAsStateWithLifecycle()
     val myDoubts by vm.myDoubts.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val aiUiState by vm.aiUiState.collectAsStateWithLifecycle()
@@ -439,7 +440,13 @@ fun PyStudioAppRoot(
                                         onExecuteRepl = vm::executeRepl,
                                         onResetRepl = vm::resetRepl,
                                         onJumpToTraceback = vm::jumpToTraceback,
-                                        onOpenDrawer = { vm.setDrawerOpen(true) }
+                                        onOpenDrawer = { vm.setDrawerOpen(true) },
+                                        onAskAiHelp = { errPrompt ->
+                                            showAiSheet = true
+                                            if (prefs.aiAssistantConsented) {
+                                                vm.submitAiPrompt(errPrompt, includeActiveCode = true)
+                                            }
+                                        }
                                     )
 
                                     SecondaryScreen.SQL_STUDIO -> SqlStudioScreen(
@@ -567,7 +574,7 @@ fun PyStudioAppRoot(
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
-                                                    submissions = mySubmissions,
+                                                    submissions = classroomSubmissions,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
@@ -624,7 +631,7 @@ fun PyStudioAppRoot(
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
-                                                    submissions = mySubmissions,
+                                                    submissions = classroomSubmissions,
                                                     initialSection = 1,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
@@ -670,7 +677,7 @@ fun PyStudioAppRoot(
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
-                                                    submissions = mySubmissions,
+                                                    submissions = classroomSubmissions,
                                                     initialSection = 2,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
@@ -717,7 +724,7 @@ fun PyStudioAppRoot(
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
-                                                    submissions = mySubmissions,
+                                                    submissions = classroomSubmissions,
                                                     initialSection = 3,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,

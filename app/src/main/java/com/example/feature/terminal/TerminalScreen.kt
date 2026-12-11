@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
@@ -87,6 +88,7 @@ fun TerminalScreen(
     onResetRepl: () -> Unit,
     onJumpToTraceback: (fileName: String, line: Int) -> Unit,
     onOpenDrawer: () -> Unit,
+    onAskAiHelp: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalGlassTokens.current
@@ -101,6 +103,11 @@ fun TerminalScreen(
     var historyCursor by remember { mutableIntStateOf(-1) }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var showErrorHelper by remember { mutableStateOf(false) }
+
+    val errorEntry = remember(executionState.consoleEntries) {
+        executionState.consoleEntries.lastOrNull { it.kind == ConsoleLineKind.STDERR }
+    }
 
     val activeEntries = if (activeSessionTab == 0) executionState.consoleEntries else executionState.replEntries
     val filteredEntries = remember(activeEntries, searchQuery) {
@@ -225,6 +232,52 @@ fun TerminalScreen(
                 onClick = { activeSessionTab = 1 },
                 modifier = Modifier.testTag("tab_python_repl")
             )
+        }
+
+        AnimatedVisibility(visible = activeSessionTab == 0 && errorEntry != null && !executionState.isRunning) {
+            val errText = errorEntry?.text.orEmpty()
+            val friendlyHint = remember(errText) { explainPythonError(errText) }
+            LiquidGlassSurface(
+                cornerRadius = 14.dp,
+                elevated = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .border(1.dp, syntax.errorUnderline.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Error Helper", style = MaterialTheme.typography.labelLarge, color = syntax.errorUnderline, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (errorEntry?.linkedFile != null && errorEntry.linkedLine != null) {
+                                LiquidGlassPill(
+                                    onClick = { onJumpToTraceback(errorEntry.linkedFile, errorEntry.linkedLine) },
+                                    highlighted = true,
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Text("Fix Line ${errorEntry.linkedLine}", style = MaterialTheme.typography.labelSmall, color = accent, modifier = Modifier.padding(horizontal = 10.dp))
+                                }
+                            }
+                            if (onAskAiHelp != null) {
+                                LiquidGlassPill(
+                                    onClick = { onAskAiHelp("Fix this Python error in ${executionState.activeScriptName}:\n$errText") },
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Row(modifier = Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                                        Text("Help & Fix", style = MaterialTheme.typography.labelSmall, color = accent)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(friendlyHint, style = MaterialTheme.typography.bodySmall, color = tokens.strongText)
+                }
+            }
         }
 
         AnimatedVisibility(visible = showSearch) {
@@ -483,4 +536,17 @@ private fun TerminalLineItem(
             )
         }
     }
+}
+
+private fun explainPythonError(errText: String): String = when {
+    "SyntaxError" in errText -> "SyntaxError: Check for a missing quote (\" or '), colon (:), or closing parenthesis )."
+    "IndentationError" in errText -> "IndentationError: Make sure spaces/tabs align cleanly inside if, for, while, or def blocks."
+    "NameError" in errText -> "NameError: You used a variable or function name before defining it (check spelling & case)."
+    "ZeroDivisionError" in errText -> "ZeroDivisionError: A number cannot be divided by 0. Check your divisor."
+    "TypeError" in errText -> "TypeError: Incompatible types were combined (e.g. adding str + int — use str() or int())."
+    "IndexError" in errText -> "IndexError: List or string index is out of range. Remember indexing starts at 0."
+    "KeyError" in errText -> "KeyError: That dictionary key does not exist. Try dict.get(key) for safe lookup."
+    "ValueError" in errText -> "ValueError: The value passed has the right type but an invalid value (e.g. int('abc'))."
+    "FileNotFoundError" in errText -> "FileNotFoundError: The file was not found in the active project workspace."
+    else -> "Python reported an error. Tap 'Fix Line' to jump straight to the failing line in the editor."
 }

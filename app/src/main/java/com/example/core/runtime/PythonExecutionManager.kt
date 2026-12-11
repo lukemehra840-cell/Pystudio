@@ -75,14 +75,15 @@ class PythonExecutionManager(
 
         if (debugMode) debugController.startDebugSession() else debugController.endDebugSession()
 
-        appendConsole("▶ Running $fileName${if (debugMode) " [Debug]" else ""}", ConsoleLineKind.SYSTEM)
         _state.value = _state.value.copy(
             isRunning = true,
             awaitingInput = false,
             inputPrompt = "",
             activeScriptName = fileName,
-            lastExitCode = null
+            lastExitCode = null,
+            consoleEntries = emptyList()
         )
+        appendConsole("▶ Running $fileName${if (debugMode) " [Debug]" else ""}", ConsoleLineKind.SYSTEM)
 
         activeJob = runtimeScope.launch {
             val startTime = System.currentTimeMillis()
