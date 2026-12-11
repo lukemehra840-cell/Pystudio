@@ -186,4 +186,43 @@ class PythonRuntimeIntegrationTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `executes recursion try except base64 hashlib and re stdlib`(): Unit = runBlocking {
+        val dir = tempWorkDir()
+        try {
+            val output = StringBuilder()
+            val script = """
+                import base64, hashlib, re
+
+                def fact(n):
+                    if n <= 1:
+                        return 1
+                    return n * fact(n - 1)
+
+                try:
+                    x = 1 / 0
+                except ZeroDivisionError:
+                    status = "caught"
+
+                encoded = base64.b64encode("PyStudio")
+                decoded = base64.b64decode(encoded)
+                digest = hashlib.sha256("abc").hexdigest()[:8]
+                matches = re.findall(r"\d+", "CS11 and CS12")
+
+                print(fact(5), status, decoded, digest, len(matches))
+            """.trimIndent()
+
+            val evaluator = PyEvaluator(
+                workingDir = dir,
+                onStdout = { output.append(it) },
+                onStderr = {},
+                onInput = { "" }
+            )
+            evaluator.executeSource(script, "stdlib.py")
+            assertEquals("120 caught PyStudio ba7816bf 2", output.toString().trim())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

@@ -921,6 +921,27 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun createAssignmentAsTeacher(
+        classroomId: String,
+        title: String,
+        instructions: String,
+        language: String,
+        starterCode: String,
+        maxMarks: Long,
+        dueLabel: String
+    ) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.createAssignmentAsTeacher(classroomId, title, instructions, language, starterCode, maxMarks, dueLabel)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Assignment '$title' published to classroom." },
+                    onFailure = { it.message ?: "Only verified teachers can publish assignments." }
+                )
+            )
+        }
+    }
+
     fun submitAssignment(classroomId: String, assignmentId: String, sourceCode: String, runtimeOutput: String) {
         val repo = cloudRepo ?: return
         viewModelScope.launch {

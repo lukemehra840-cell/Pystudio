@@ -482,6 +482,44 @@ class FirestoreClassroomRepository(
         )
     }
 
+    suspend fun createAssignmentAsTeacher(
+        classroomId: String,
+        title: String,
+        instructions: String,
+        language: String,
+        starterCode: String,
+        maxMarks: Long,
+        dueLabel: String
+    ): Result<String> {
+        auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        if (title.trim().length < 2) return Result.failure(IllegalArgumentException("Assignment title must be at least 2 characters."))
+        if (instructions.isBlank()) return Result.failure(IllegalArgumentException("Instructions cannot be empty."))
+        val assignId = "asgn_${System.currentTimeMillis()}"
+        val path = "classrooms/$classroomId/assignments/$assignId"
+        return try {
+            db.collection("classrooms").document(classroomId)
+                .collection("assignments").document(assignId)
+                .set(
+                    mapOf(
+                        "classroomId" to classroomId,
+                        "title" to title.trim().take(140),
+                        "instructions" to instructions.trim().take(10_000),
+                        "language" to language.ifBlank { "Python" }.take(30),
+                        "starterCode" to starterCode.take(24_000),
+                        "expectedOutput" to "",
+                        "maxMarks" to maxMarks.coerceIn(1L, 1000L),
+                        "dueLabel" to dueLabel.ifBlank { "This week" }.take(60),
+                        "published" to true,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(assignId)
+        } catch (e: Exception) {
+            Result.failure(Exception(toUserFriendlyMessage(e, OperationType.CREATE, path)))
+        }
+    }
+
     // --- Submissions & Doubts ---
     fun observeMySubmissions(userId: String): Flow<List<CloudSubmission>> = flow {
         val path = "submissions"

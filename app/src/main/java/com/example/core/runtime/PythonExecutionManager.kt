@@ -34,7 +34,7 @@ data class ExecutionUiState(
     val lastDurationMs: Long? = null,
     val consoleEntries: List<ConsoleEntry> = emptyList(),
     val replEntries: List<ConsoleEntry> = emptyList(),
-    val runtimeVersion: String = "Python 3.12.4 (PyStudio Embedded Offline Runtime)"
+    val runtimeVersion: String = "PyStudio Embedded Python Engine (Kotlin Subset — Python 3 Syntax)"
 )
 
 class PythonExecutionManager(
@@ -46,7 +46,7 @@ class PythonExecutionManager(
             replEntries = listOf(
                 ConsoleEntry(
                     id = 1L,
-                    text = "Python 3.12.4 (PyStudio Embedded Offline Engine)\nType expressions or statements below. 100% offline.",
+                    text = "PyStudio Embedded Python Engine (Kotlin Subset)\nSupports core Python 3 syntax, OOP, exceptions, file I/O & 19 stdlib modules. 100% offline.",
                     kind = ConsoleLineKind.SYSTEM
                 )
             )

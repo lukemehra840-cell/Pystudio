@@ -1124,6 +1124,232 @@ object CurriculumCatalog {
             vivaQuestions = listOf(
                 VivaQa("Is Bubble Sort a stable sorting algorithm?", "Yes, equal elements preserve their relative input order because swaps occur only on strict >.")
             )
+        ),
+        CurriculumLesson(
+            id = "py_understanding_print",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 1 · Absolute Beginner",
+            number = 10,
+            title = "Understanding print() & Text",
+            difficulty = "Beginner",
+            xpReward = 20,
+            fileName = "print_basics.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "The print() function displays text on the screen. Text inside quotes is called a string. You can print multiple lines by calling print() on separate lines.",
+            summaryHi = "print() फ़ंक्शन स्क्रीन पर टेक्स्ट दिखाता है। कोट्स के अंदर लिखा टेक्स्ट स्ट्रिंग कहलाता है।",
+            summaryHinglish = "print() screen par text dikhata hai. Quotes ke andar likha text string hota hai.",
+            hint = "Use two print() statements to print Python and Fun on separate lines.",
+            starterCode = "print(\"Python\")\nprint(\"Fun\")",
+            solutionCode = "print(\"Python\")\nprint(\"Fun\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("print(\"Python\")", "Prints the word Python and moves to a new line.", "Python शब्द प्रिंट करता है और नई लाइन पर जाता है।", "Python print karke next line par jata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Prints Python and Fun",
+                    expectedExactTrimmed = "Python\nFun"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What must surround text inside print()?",
+                questionHi = "print() के अंदर टेक्स्ट के चारों ओर क्या होना चाहिए?",
+                questionHinglish = "print() ke andar text ke dono taraf kya hona chahiye?",
+                options = listOf("Square brackets []", "Quotes \" \" or ' '", "Curly braces {}", "Parentheses only"),
+                correctIndex = 1,
+                explanationEn = "Text literals (strings) in Python must be enclosed in single or double quotes."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("What does print() return?", "print() displays output and returns None.")
+            )
+        ),
+        CurriculumLesson(
+            id = "py_comments_and_readability",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 1 · Absolute Beginner",
+            number = 11,
+            title = "Comments & Clean Code",
+            difficulty = "Beginner",
+            xpReward = 20,
+            fileName = "comments_demo.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Comments start with # and are ignored by Python. Developers use comments to explain why code exists so classmates and teachers can read it easily.",
+            summaryHi = "Python में # से शुरू होने वाली लाइन कमेंट होती है जिसे कंप्यूटर अनदेखा करता है।",
+            summaryHinglish = "Python mein # se start hone wali line comment hoti hai, jo sirf humans ke samajhne ke liye hoti hai.",
+            hint = "Add a # comment above print(\"Clean Code\").",
+            starterCode = "# Greeting message\nprint(\"Clean Code\")",
+            solutionCode = "# Greeting message\nprint(\"Clean Code\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("# Greeting message", "Ignored by the Python interpreter.", "Python इसे अनदेखा करता है।", "Interpreter is line ko skip karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Prints Clean Code while ignoring comments",
+                    expectedExactTrimmed = "Clean Code"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which symbol starts a single-line comment in Python?",
+                questionHi = "Python में सिंगल-लाइन कमेंट किस चिह्न से शुरू होता है?",
+                questionHinglish = "Python mein single-line comment kis symbol se start hota hai?",
+                options = listOf("//", "/*", "#", "--"),
+                correctIndex = 2,
+                explanationEn = "Python uses # for single-line comments."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Do comments slow down Python programs?", "No, comments are ignored during parsing/execution.")
+            )
+        ),
+        CurriculumLesson(
+            id = "py_tuples_immutability",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 3 · Collections",
+            number = 12,
+            title = "Tuples & Immutability",
+            difficulty = "Beginner",
+            xpReward = 30,
+            fileName = "tuples_demo.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "A tuple stores an ordered sequence of items in parentheses (). Unlike lists, tuples are immutable — once created, their elements cannot be changed.",
+            summaryHi = "टपल () में मानों का क्रमबद्ध समूह रखता है। लिस्ट के विपरीत, टपल को बदला नहीं जा सकता (immutable)।",
+            summaryHinglish = "Tuple () mein ordered items rakhta hai aur immutable hota hai — ek baar banne ke baad change nahi hota.",
+            hint = "Create a tuple coordinates = (10, 20) and print both values.",
+            starterCode = "coordinates = (10, 20)\nprint(coordinates[0], coordinates[1])",
+            solutionCode = "coordinates = (10, 20)\nprint(coordinates[0], coordinates[1])",
+            walkthrough = listOf(
+                CodeWalkthroughLine("coordinates = (10, 20)", "Creates an immutable tuple with 2 integers.", "2 पूर्णांकों का टपल बनाता है।", "2 numbers ka immutable tuple banata hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Accesses tuple elements by index",
+                    expectedExactTrimmed = "10 20"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "What does immutable mean for a Python tuple?",
+                questionHi = "Python टपल के लिए immutable का क्या अर्थ है?",
+                questionHinglish = "Tuple ke immutable hone ka kya matlab hai?",
+                options = listOf("It cannot be printed", "Its items cannot be modified after creation", "It can only hold strings", "It has no length"),
+                correctIndex = 1,
+                explanationEn = "Tuples cannot be mutated (no append, remove, or item reassignment)."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("How do you create a single-element tuple?", "Include a trailing comma, e.g. t = (5,).")
+            )
+        ),
+        CurriculumLesson(
+            id = "py_dictionaries_maps",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 3 · Collections",
+            number = 13,
+            title = "Dictionaries & Key-Value Maps",
+            difficulty = "Beginner",
+            xpReward = 35,
+            fileName = "dict_demo.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "A dictionary maps unique keys to values using curly braces {}. Looking up a value by key is fast and expressive for student records and JSON data.",
+            summaryHi = "डिक्शनरी {} का उपयोग करके यूनिक कुंजियों (keys) को मानों (values) से जोड़ती है।",
+            summaryHinglish = "Dictionary {} mein key-value pairs store karti hai — jaise student ka naam aur marks.",
+            hint = "Store name and marks in student dict and print student['marks'].",
+            starterCode = "student = {\"name\": \"Aarav\", \"marks\": 94}\nprint(student[\"name\"], student[\"marks\"])",
+            solutionCode = "student = {\"name\": \"Aarav\", \"marks\": 94}\nprint(student[\"name\"], student[\"marks\"])",
+            walkthrough = listOf(
+                CodeWalkthroughLine("student[\"marks\"]", "Looks up the value associated with key 'marks'.", "'marks' कुंजी से जुड़ा मान निकालता है।", "'marks' key ki value fetch karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Prints student name and marks",
+                    expectedExactTrimmed = "Aarav 94"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which method safely returns a default value if a key is missing from a dict?",
+                questionHi = "डिक्शनरी में कुंजी न होने पर डिफ़ॉल्ट मान सुरक्षित रूप से कौन सा मेथड देता है?",
+                questionHinglish = "Dictionary mein key missing hone par safe default value kaunsa method deta hai?",
+                options = listOf("d.find()", "d.get(key, default)", "d.fetch()", "d.lookup()"),
+                correctIndex = 1,
+                explanationEn = "dict.get(key, default) avoids KeyError when a key does not exist."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Can a Python dictionary have duplicate keys?", "No, assigning the same key again overwrites the previous value.")
+            )
+        ),
+        CurriculumLesson(
+            id = "py_exceptions_try_except",
+            track = CurriculumTrack.PYTHON,
+            unitTitle = "Unit 4 · Robust Programs",
+            number = 14,
+            title = "Handling Errors with try / except",
+            difficulty = "Intermediate",
+            xpReward = 40,
+            fileName = "exceptions_demo.py",
+            verificationKind = VerificationKind.PYTHON_EXECUTION,
+            summaryEn = "Programs encounter invalid input or division by zero. Wrapping risky code in try/except lets your program handle errors gracefully without crashing.",
+            summaryHi = "try/except का उपयोग करके आप रनटाइम त्रुटियों को संभाल सकते हैं ताकि प्रोग्राम क्रैश न हो।",
+            summaryHinglish = "try/except block errors ko gracefully handle karta hai taaki program crash na ho.",
+            hint = "Catch ZeroDivisionError and print Cannot divide by zero.",
+            starterCode = "try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print(\"Cannot divide by zero\")",
+            solutionCode = "try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print(\"Cannot divide by zero\")",
+            walkthrough = listOf(
+                CodeWalkthroughLine("except ZeroDivisionError:", "Runs only when division by zero happens in the try block.", "केवल शून्य से भाग देने की त्रुटि पर चलता है।", "Jab try block mein ZeroDivisionError aata hai tab chalta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Handles ZeroDivisionError cleanly",
+                    expectedExactTrimmed = "Cannot divide by zero"
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which block always runs whether an exception occurred or not?",
+                questionHi = "त्रुटि आए या न आए, कौन सा ब्लॉक हमेशा चलता है?",
+                questionHinglish = "Error aaye ya na aaye, kaunsa block hamesha execute hota hai?",
+                options = listOf("except", "else", "finally", "catch"),
+                correctIndex = 2,
+                explanationEn = "The finally block always executes for cleanup."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Why should we avoid bare except: clauses?", "Catching specific exceptions avoids hiding unexpected bugs like KeyboardInterrupt or NameError.")
+            )
+        ),
+        CurriculumLesson(
+            id = "sql_group_by_aggregates",
+            track = CurriculumTrack.SQL,
+            unitTitle = "SQL · Aggregation & Grouping",
+            number = 4,
+            title = "GROUP BY, COUNT & AVG",
+            difficulty = "Intermediate",
+            xpReward = 40,
+            fileName = "sql_group_by.sql",
+            verificationKind = VerificationKind.SQL_EXECUTION,
+            summaryEn = "Aggregate functions like COUNT(), SUM(), and AVG() summarize rows. Combined with GROUP BY, they compute per-category statistics for CBSE Class XII CS & IP.",
+            summaryHi = "COUNT(), SUM() और AVG() जैसे एग्रीगेट फ़ंक्शन GROUP BY के साथ प्रत्येक श्रेणी का सारांश निकालते हैं।",
+            summaryHinglish = "GROUP BY ke saath COUNT() aur AVG() har section ya category ke liye summary nikalte hain.",
+            hint = "Group students by section and select section, COUNT(*) and AVG(marks).",
+            starterCode = "SELECT section, COUNT(*) AS total, AVG(marks) AS avg_marks\nFROM students\nGROUP BY section\nORDER BY section;",
+            solutionCode = "SELECT section, COUNT(*) AS total, AVG(marks) AS avg_marks\nFROM students\nGROUP BY section\nORDER BY section;",
+            walkthrough = listOf(
+                CodeWalkthroughLine("GROUP BY section", "Groups rows sharing the same section before aggregating.", "समान सेक्शन वाली पंक्तियों को एक समूह में रखता है।", "Same section wali rows ko group karta hai.")
+            ),
+            testCases = listOf(
+                AssessmentTestCase(
+                    label = "Computes per-section count and average",
+                    sqlSeedStatements = listOf(
+                        "CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT, section TEXT, marks INTEGER);",
+                        "INSERT INTO students VALUES (1, 'Aarav', 'A', 90), (2, 'Diya', 'A', 80), (3, 'Kabir', 'B', 75);"
+                    ),
+                    expectedOutputContains = listOf("A", "2", "85")
+                )
+            ),
+            mcq = LessonMcq(
+                questionEn = "Which clause filters grouped rows AFTER GROUP BY?",
+                questionHi = "GROUP BY के बाद समूहीकृत पंक्तियों को कौन सा क्लॉज़ फ़िल्टर करता है?",
+                questionHinglish = "GROUP BY ke baad groups ko filter karne ke liye kaunsa clause use hota hai?",
+                options = listOf("WHERE", "HAVING", "ORDER BY", "DISTINCT"),
+                correctIndex = 1,
+                explanationEn = "WHERE filters individual rows before grouping; HAVING filters groups after aggregation."
+            ),
+            vivaQuestions = listOf(
+                VivaQa("Difference between COUNT(*) and COUNT(column)?", "COUNT(*) counts all rows including NULLs; COUNT(column) skips NULL values in that column.")
+            )
         )
     )
 

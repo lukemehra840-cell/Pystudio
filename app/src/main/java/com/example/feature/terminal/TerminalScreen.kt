@@ -147,7 +147,7 @@ fun TerminalScreen(
                             executionState.awaitingInput -> "Awaiting input()..."
                             executionState.isRunning -> "Running ${executionState.activeScriptName}"
                             executionState.lastExitCode != null -> "Exit ${executionState.lastExitCode} • ${executionState.lastDurationMs ?: 0}ms"
-                            else -> "Offline Python 3.12 Ready"
+                            else -> "Offline Python Engine Ready"
                         }
                         Text(status, style = MaterialTheme.typography.labelSmall, color = if (executionState.isRunning) accent else tokens.subtleText)
                     }

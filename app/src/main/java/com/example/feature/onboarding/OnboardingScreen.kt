@@ -169,7 +169,7 @@ fun OnboardingScreen(
                     color = tokens.strongText
                 )
                 Text(
-                    text = "Offline Python 3.12, Web Studio, SQLite, Class XI & XII CS, and teacher-managed classrooms — zero ads, zero paywalls.",
+                    text = "Offline Python Engine, Web Studio, SQLite, Class XI & XII CS, and teacher-managed classrooms — zero ads, zero paywalls.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = tokens.subtleText
                 )

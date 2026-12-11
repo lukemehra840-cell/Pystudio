@@ -94,6 +94,7 @@ fun ClassroomScreen(
     onSelectClassroom: (CloudClassroom) -> Unit,
     onJoinByCode: (String) -> Unit,
     onCreateClassroomAsTeacher: (name: String, classLevel: String, section: String, joinCode: String, description: String) -> Unit,
+    onCreateAssignmentAsTeacher: (classroomId: String, title: String, instructions: String, language: String, starterCode: String, maxMarks: Long, dueLabel: String) -> Unit = { _, _, _, _, _, _, _ -> },
     onSubmitAssignment: (classroomId: String, assignmentId: String, sourceCode: String, runtimeOutput: String) -> Unit,
     onAskDoubt: (classroomId: String, lessonTitle: String, question: String, codeSnippet: String) -> Unit,
     onOpenCodeInEditor: (fileName: String, code: String) -> Unit,
@@ -107,6 +108,7 @@ fun ClassroomScreen(
     var activeTab by remember { mutableStateOf(ClassroomTab.OVERVIEW) }
     var joinCodeInput by remember { mutableStateOf("") }
     var showCreateClassSheet by remember { mutableStateOf(false) }
+    var showCreateAssignmentSheet by remember { mutableStateOf(false) }
     var submittingAssignment by remember { mutableStateOf<CloudClassroomAssignment?>(null) }
     var submissionCode by remember { mutableStateOf("") }
     var doubtTopic by remember { mutableStateOf("") }
@@ -437,6 +439,20 @@ fun ClassroomScreen(
                     }
 
                     ClassroomTab.ASSIGNMENTS -> {
+                        if (selectedClassroom != null && isTeacher) {
+                            item {
+                                Button(
+                                    onClick = { showCreateAssignmentSheet = true },
+                                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth().testTag("teacher_new_assignment_btn")
+                                ) {
+                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Create Assignment in ${selectedClassroom.name}")
+                                }
+                            }
+                        }
                         if (selectedClassroom == null) {
                             item {
                                 LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -675,6 +691,99 @@ fun ClassroomScreen(
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Text("Create Classroom & Invite Code")
+                }
+            }
+        }
+
+        // Teacher Create Assignment Sheet
+        PyStudioExpandableBottomSheet(
+            visible = showCreateAssignmentSheet && selectedClassroom != null,
+            title = "Create Assignment",
+            subtitle = "Publish a programming or SQL assignment to ${selectedClassroom?.name ?: "classroom"}.",
+            initialDetent = SheetDetent.EXPANDED,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showCreateAssignmentSheet = false },
+            testTagName = "create_assignment_sheet"
+        ) {
+            var asgnTitle by remember { mutableStateOf("") }
+            var asgnInstructions by remember { mutableStateOf("") }
+            var asgnLanguage by remember { mutableStateOf("Python") }
+            var asgnStarter by remember { mutableStateOf("# Write your solution below\n") }
+            var asgnMarks by remember { mutableStateOf("10") }
+            var asgnDue by remember { mutableStateOf("This Friday") }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = asgnTitle,
+                    onValueChange = { asgnTitle = it },
+                    label = { Text("Assignment Title") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = asgnInstructions,
+                    onValueChange = { asgnInstructions = it },
+                    label = { Text("Instructions") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Python", "SQL", "HTML/JS").forEach { lang ->
+                        val active = asgnLanguage == lang
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) accent else tokens.surfaceGlass)
+                                .clickable { asgnLanguage = lang }
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(lang, color = if (active) Color.White else tokens.strongText, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = asgnStarter,
+                    onValueChange = { asgnStarter = it },
+                    label = { Text("Starter Code (optional)") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = asgnMarks,
+                        onValueChange = { asgnMarks = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Max Marks") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = asgnDue,
+                        onValueChange = { asgnDue = it },
+                        label = { Text("Due Label") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Button(
+                    onClick = {
+                        val cls = selectedClassroom ?: return@Button
+                        onCreateAssignmentAsTeacher(
+                            cls.id,
+                            asgnTitle,
+                            asgnInstructions,
+                            asgnLanguage,
+                            asgnStarter,
+                            asgnMarks.toLongOrNull() ?: 10L,
+                            asgnDue
+                        )
+                        showCreateAssignmentSheet = false
+                    },
+                    enabled = asgnTitle.trim().length >= 2 && asgnInstructions.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("Publish Assignment")
                 }
             }
         }

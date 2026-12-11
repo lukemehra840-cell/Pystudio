@@ -637,6 +637,7 @@ fun PyStudioAppRoot(
                                                 onSelectClassroom = vm::selectClassroom,
                                                 onJoinByCode = vm::joinClassroomByCode,
                                                 onCreateClassroomAsTeacher = vm::createClassroomAsTeacher,
+                                                onCreateAssignmentAsTeacher = vm::createAssignmentAsTeacher,
                                                 onSubmitAssignment = vm::submitAssignment,
                                                 onAskDoubt = vm::askDoubt,
                                                 onOpenCodeInEditor = { name, code ->

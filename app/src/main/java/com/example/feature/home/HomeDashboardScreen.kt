@@ -221,7 +221,7 @@ fun HomeDashboardScreen(
                         color = tokens.strongText
                     )
                     Text(
-                        text = "$trackBadge • Offline Python 3.12 & Web Studio",
+                        text = "$trackBadge • Offline Python Engine & Web Studio",
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.subtleText
                     )
@@ -281,7 +281,7 @@ fun HomeDashboardScreen(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("DAILY CODING CHALLENGE", style = MaterialTheme.typography.labelSmall, color = accent)
                             Text("Practice loops, functions & logic", style = MaterialTheme.typography.titleMedium, color = tokens.strongText)
-                            Text("Tap to solve today's interactive exercise in Python 3.12", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                            Text("Tap to solve today's interactive exercise offline", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
