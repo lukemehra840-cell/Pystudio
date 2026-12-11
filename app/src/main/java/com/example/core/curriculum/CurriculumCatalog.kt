@@ -1600,7 +1600,7 @@ object CurriculumCatalog {
         )
     )
 
-    val lessons: List<CurriculumLesson> = coreLessons + CurriculumCatalogBatch2.lessons + CurriculumCatalogBatch3.lessons
+    val lessons: List<CurriculumLesson> = coreLessons + CurriculumCatalogBatch2.lessons + CurriculumCatalogBatch3.lessons + CurriculumCatalogBatch4.lessons
 
     fun lessonsFor(track: CurriculumTrack): List<CurriculumLesson> =
         lessons.filter { it.track == track }

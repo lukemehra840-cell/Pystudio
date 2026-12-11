@@ -683,6 +683,34 @@ class FirestoreClassroomRepository(
         }
     }
 
+    suspend fun saveAttendanceRecord(
+        classroomId: String,
+        dateKey: String,
+        presentUids: List<String>,
+        absentUids: List<String>
+    ): Result<Unit> {
+        val teacher = auth.currentUser ?: return Result.failure(IllegalStateException("Teacher sign-in required."))
+        val path = "classrooms/$classroomId/attendance/$dateKey"
+        return try {
+            db.collection("classrooms").document(classroomId)
+                .collection("attendance").document(dateKey)
+                .set(
+                    mapOf(
+                        "classroomId" to classroomId,
+                        "dateKey" to dateKey,
+                        "teacherUid" to teacher.uid,
+                        "presentUids" to presentUids,
+                        "absentUids" to absentUids,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
     // --- Submissions & Doubts ---
     fun observeMySubmissions(userId: String): Flow<List<CloudSubmission>> = flow {
         val path = "submissions"

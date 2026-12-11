@@ -126,12 +126,15 @@ enum class PrimaryDestination(
     PROFILE("Profile", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle, "nav_profile");
 
     fun labelFor(role: AppRole): String = when (role) {
-        AppRole.STUDENT -> label
+        AppRole.STUDENT -> when (this) {
+            HOME -> "Home"
+            else -> label
+        }
         AppRole.TEACHER -> when (this) {
             HOME -> "Overview"
             LEARN -> "Classroom"
             WORKSPACE -> "Students"
-            CLASSROOM -> "Assignments"
+            CLASSROOM -> "Work"
             PROFILE -> "More"
         }
         AppRole.ADMIN -> when (this) {

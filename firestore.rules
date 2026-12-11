@@ -369,7 +369,7 @@ service cloud.firestore {
           isValidId(assignmentId) &&
           incoming().classroomId == classroomId &&
           incoming().keys().hasAll(['classroomId', 'title', 'instructions', 'language', 'maxMarks', 'dueLabel', 'published', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['classroomId', 'title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'published', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['classroomId', 'title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'assignmentType', 'quizQuestionsJson', 'published', 'createdAt', 'updatedAt']) &&
           isValidClassroomAssignment(incoming());
 
         allow update: if isTeacher() &&
@@ -377,9 +377,16 @@ service cloud.firestore {
           isValidClassroomAssignment(incoming()) &&
           incoming().classroomId == existing().classroomId &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'published', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'instructions', 'language', 'starterCode', 'expectedOutput', 'maxMarks', 'dueLabel', 'assignmentType', 'quizQuestionsJson', 'published', 'updatedAt']);
 
         allow delete: if isTeacher() && isValidId(assignmentId);
+      }
+
+      // Classroom Attendance
+      match /attendance/{dateId} {
+        allow get, list: if isTeacher() || isClassroomMember(classroomId);
+        allow create, update: if isTeacher() && isValidId(dateId);
+        allow delete: if isTeacher() && isValidId(dateId);
       }
     }
 

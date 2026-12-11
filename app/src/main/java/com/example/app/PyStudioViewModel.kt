@@ -1137,6 +1137,49 @@ class PyStudioViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun saveAttendance(classroomId: String, dateKey: String, presentUids: List<String>, absentUids: List<String>) {
+        val repo = cloudRepo ?: return
+        viewModelScope.launch {
+            val res = repo.saveAttendanceRecord(classroomId, dateKey, presentUids, absentUids)
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = res.fold(
+                    onSuccess = { "Attendance saved for $dateKey (${presentUids.size} present)." },
+                    onFailure = { it.message ?: "Failed to save attendance." }
+                )
+            )
+        }
+    }
+
+    fun bulkEnrollCsvStudents(classroomId: String, csvText: String) {
+        val repo = cloudRepo ?: return
+        val lines = csvText.lines().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }
+        if (lines.isEmpty()) {
+            _cloudAuthState.value = _cloudAuthState.value.copy(statusMessage = "CSV is empty.")
+            return
+        }
+        viewModelScope.launch {
+            var enrolled = 0
+            val roster = _adminUsers.value
+            for (line in lines) {
+                val parts = line.split(",").map { it.trim() }
+                val key = parts.getOrNull(0).orEmpty()
+                val match = roster.firstOrNull {
+                    it.userId.equals(key, ignoreCase = true) || it.uid.equals(key, ignoreCase = true)
+                } ?: continue
+                val clsLevel = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: match.classLevel
+                val sec = parts.getOrNull(2)?.takeIf { it.isNotBlank() } ?: match.section
+                val roll = parts.getOrNull(3)?.takeIf { it.isNotBlank() } ?: match.rollNumber
+                repo.updateStudentByTeacher(match.uid, clsLevel, sec, roll)
+                if (repo.enrollStudentInClassroom(classroomId, match.uid).isSuccess) {
+                    enrolled++
+                }
+            }
+            _cloudAuthState.value = _cloudAuthState.value.copy(
+                statusMessage = "Bulk CSV enrolled $enrolled of ${lines.size} student row(s)."
+            )
+        }
+    }
+
     fun createAssignmentAsTeacher(
         classroomId: String,
         title: String,

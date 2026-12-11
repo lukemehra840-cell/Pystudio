@@ -70,7 +70,7 @@ class Phase7AcceptanceTest {
     fun `curriculum catalog passes schema validation and supports multilingual explanations`() {
         val issues = CurriculumCatalog.validateCurriculumSchema()
         assertTrue("Expected zero schema issues: $issues", issues.isEmpty())
-        assertTrue("Expected at least 100 authored lessons", CurriculumCatalog.lessons.size >= 100)
+        assertTrue("Expected at least 140 authored lessons", CurriculumCatalog.lessons.size >= 140)
         val first = CurriculumCatalog.lessons.first()
         assertTrue(first.summaryFor("English").isNotBlank())
         assertTrue(first.summaryFor("Hindi").isNotBlank())

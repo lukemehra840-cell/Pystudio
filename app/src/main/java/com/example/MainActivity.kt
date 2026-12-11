@@ -84,7 +84,6 @@ import com.example.core.navigation.LiquidGlassNavigationRail
 import com.example.core.navigation.LiquidGlassSidebarDrawer
 import com.example.core.navigation.PrimaryDestination
 import com.example.core.navigation.SecondaryScreen
-import com.example.feature.admin.AdminDashboardScreen
 import com.example.feature.apiclient.ApiClientScreen
 import com.example.feature.auth.LoginScreen
 import com.example.feature.browser.WebBrowserScreen
@@ -571,6 +570,8 @@ fun PyStudioAppRoot(
                                                     onToggleStudentStatus = vm::updateUserAccountStatus,
                                                     onUpdateStudentProfile = vm::updateStudentByTeacher,
                                                     onEnrollStudentInClass = vm::enrollStudentInClassroom,
+                                                    onSaveAttendance = vm::saveAttendance,
+                                                    onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
                                                     onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                                     onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
                                                     onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
@@ -615,29 +616,24 @@ fun PyStudioAppRoot(
                                             }
 
                                             PrimaryDestination.LEARN -> when (cloudAuth.appRole) {
-                                                AppRole.ADMIN -> AdminDashboardScreen(
-                                                    adminName = cloudAuth.displayName,
-                                                    statusMessage = cloudAuth.statusMessage,
-                                                    users = adminUsers,
-                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
-                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
-                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
-                                                    },
-                                                    onSignOut = ::triggerSignOut,
-                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
-                                                )
-                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                AppRole.ADMIN, AppRole.TEACHER -> TeacherDashboardScreen(
                                                     teacherName = cloudAuth.displayName,
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
                                                     submissions = classroomSubmissions,
+                                                    students = adminUsers,
                                                     initialSection = 1,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
                                                     onPublishLesson = vm::publishLessonAsTeacher,
                                                     onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onToggleStudentStatus = vm::updateUserAccountStatus,
+                                                    onUpdateStudentProfile = vm::updateStudentByTeacher,
+                                                    onEnrollStudentInClass = vm::enrollStudentInClassroom,
+                                                    onSaveAttendance = vm::saveAttendance,
+                                                    onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
                                                     onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                                     onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
                                                     onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
@@ -664,29 +660,24 @@ fun PyStudioAppRoot(
                                             }
 
                                             PrimaryDestination.WORKSPACE -> when (cloudAuth.appRole) {
-                                                AppRole.ADMIN -> AdminDashboardScreen(
-                                                    adminName = cloudAuth.displayName,
-                                                    statusMessage = cloudAuth.statusMessage,
-                                                    users = adminUsers,
-                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
-                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
-                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
-                                                    },
-                                                    onSignOut = ::triggerSignOut,
-                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
-                                                )
-                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                AppRole.ADMIN, AppRole.TEACHER -> TeacherDashboardScreen(
                                                     teacherName = cloudAuth.displayName,
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
                                                     submissions = classroomSubmissions,
+                                                    students = adminUsers,
                                                     initialSection = 2,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
                                                     onPublishLesson = vm::publishLessonAsTeacher,
                                                     onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onToggleStudentStatus = vm::updateUserAccountStatus,
+                                                    onUpdateStudentProfile = vm::updateStudentByTeacher,
+                                                    onEnrollStudentInClass = vm::enrollStudentInClassroom,
+                                                    onSaveAttendance = vm::saveAttendance,
+                                                    onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
                                                     onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                                     onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
                                                     onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },
@@ -720,29 +711,24 @@ fun PyStudioAppRoot(
                                             }
 
                                             PrimaryDestination.CLASSROOM -> when (cloudAuth.appRole) {
-                                                AppRole.ADMIN -> AdminDashboardScreen(
-                                                    adminName = cloudAuth.displayName,
-                                                    statusMessage = cloudAuth.statusMessage,
-                                                    users = adminUsers,
-                                                    onToggleAccountStatus = vm::updateUserAccountStatus,
-                                                    onCreateAccountRequested = { role, name, uid, _, cls, sec, _, _ ->
-                                                        vm.setAuthLoading(false, "Account request prepared for $role $name ($uid, $cls-$sec).")
-                                                    },
-                                                    onSignOut = ::triggerSignOut,
-                                                    onOpenDrawer = { vm.setDrawerOpen(true) }
-                                                )
-                                                AppRole.TEACHER -> TeacherDashboardScreen(
+                                                AppRole.ADMIN, AppRole.TEACHER -> TeacherDashboardScreen(
                                                     teacherName = cloudAuth.displayName,
                                                     classrooms = classrooms,
                                                     selectedClassroom = selectedClassroom,
                                                     assignments = classroomAssignments,
                                                     submissions = classroomSubmissions,
+                                                    students = adminUsers,
                                                     initialSection = 3,
                                                     onSelectClassroom = vm::selectClassroom,
                                                     onCreateAssignment = vm::createAssignmentAsTeacher,
                                                     onPublishLesson = vm::publishLessonAsTeacher,
                                                     onPublishAnnouncement = vm::publishAnnouncementAsTeacher,
                                                     onGradeSubmission = vm::gradeSubmission,
+                                                    onToggleStudentStatus = vm::updateUserAccountStatus,
+                                                    onUpdateStudentProfile = vm::updateStudentByTeacher,
+                                                    onEnrollStudentInClass = vm::enrollStudentInClassroom,
+                                                    onSaveAttendance = vm::saveAttendance,
+                                                    onBulkEnrollCsv = vm::bulkEnrollCsvStudents,
                                                     onOpenEditor = { vm.openSecondary(SecondaryScreen.EDITOR) },
                                                     onOpenTerminal = { vm.openSecondary(SecondaryScreen.TERMINAL) },
                                                     onOpenSqlStudio = { vm.openSecondary(SecondaryScreen.SQL_STUDIO) },

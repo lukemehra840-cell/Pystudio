@@ -85,6 +85,8 @@ fun TeacherDashboardScreen(
     onToggleStudentStatus: (studentUid: String, newStatus: String) -> Unit = { _, _ -> },
     onUpdateStudentProfile: (studentUid: String, classLevel: String, section: String, rollNumber: String) -> Unit = { _, _, _, _ -> },
     onEnrollStudentInClass: (classroomId: String, studentUid: String) -> Unit = { _, _ -> },
+    onSaveAttendance: (classroomId: String, dateKey: String, presentUids: List<String>, absentUids: List<String>) -> Unit = { _, _, _, _ -> },
+    onBulkEnrollCsv: (classroomId: String, csvText: String) -> Unit = { _, _ -> },
     onOpenEditor: () -> Unit = {},
     onOpenTerminal: () -> Unit = {},
     onOpenSqlStudio: () -> Unit = {},
@@ -95,10 +97,13 @@ fun TeacherDashboardScreen(
 ) {
     val tokens = LocalGlassTokens.current
     val accent = LocalAccentColor.current
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     var showCreateAssignment by remember(initialSection) { mutableStateOf(initialSection == 2) }
     var showCreateLesson by remember { mutableStateOf(false) }
     var showAnnouncement by remember { mutableStateOf(false) }
+    var showAttendanceSheet by remember { mutableStateOf(false) }
+    var showCsvEnrollSheet by remember { mutableStateOf(false) }
     var submissionFilter by remember { mutableStateOf("ALL") }
     var reviewingSubmission by remember { mutableStateOf<CloudSubmission?>(null) }
     var studentSearch by remember { mutableStateOf("") }
@@ -267,6 +272,42 @@ fun TeacherDashboardScreen(
                                 Icon(Icons.Rounded.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Announce")
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { showAttendanceSheet = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Attendance", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { showCsvEnrollSheet = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("CSV Enroll", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val csvBuilder = StringBuilder("Student,AssignmentID,Status,Marks,Feedback\n")
+                                    submissions.forEach { s ->
+                                        val cleanName = s.studentName.replace(",", " ")
+                                        val cleanFb = s.teacherFeedback.replace(",", " ").replace("\n", " ")
+                                        csvBuilder.append("$cleanName,${s.assignmentId},${s.status},${s.marksAwarded},$cleanFb\n")
+                                    }
+                                    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/csv"
+                                        putExtra(android.content.Intent.EXTRA_SUBJECT, "${selectedClassroom.name} Gradebook CSV")
+                                        putExtra(android.content.Intent.EXTRA_TEXT, csvBuilder.toString())
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(sendIntent, "Export Gradebook CSV"))
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Export CSV", maxLines = 1)
                             }
                         }
                     }
@@ -698,6 +739,102 @@ fun TeacherDashboardScreen(
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     Text("Send Announcement")
+                }
+            }
+        }
+
+        // Attendance Sheet
+        PyStudioExpandableBottomSheet(
+            visible = showAttendanceSheet && selectedClassroom != null,
+            title = "Mark Attendance",
+            subtitle = "Toggle Present / Absent for ${selectedClassroom?.name ?: "class"}",
+            initialDetent = SheetDetent.EXPANDED,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showAttendanceSheet = false },
+            testTagName = "teacher_attendance_sheet"
+        ) {
+            val todayKey = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
+            val classRoster = remember(studentList, selectedClassroom) {
+                val cls = selectedClassroom ?: return@remember emptyList()
+                studentList.filter { it.uid in cls.memberUids || it.classLevel == cls.classLevel }
+            }
+            var presentMap by remember(todayKey, classRoster) {
+                mutableStateOf(classRoster.associate { it.uid to true })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Date: $todayKey • ${classRoster.size} students", style = MaterialTheme.typography.labelLarge, color = accent)
+                if (classRoster.isEmpty()) {
+                    Text("No students in roster yet. Enroll students first.", style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                } else {
+                    classRoster.forEach { stu ->
+                        val isPresent = presentMap[stu.uid] ?: true
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isPresent) Color(0xFF30D158).copy(alpha = 0.12f) else Color(0xFFFF453A).copy(alpha = 0.12f))
+                                .clickable { presentMap = presentMap + (stu.uid to !isPresent) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(stu.displayName, style = MaterialTheme.typography.titleSmall, color = tokens.strongText)
+                                Text(stu.userId.ifBlank { stu.uid.take(8) }, style = MaterialTheme.typography.bodySmall, color = tokens.subtleText)
+                            }
+                            Text(
+                                text = if (isPresent) "PRESENT" else "ABSENT",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isPresent) Color(0xFF30D158) else Color(0xFFFF453A),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            val cls = selectedClassroom ?: return@Button
+                            val present = classRoster.filter { presentMap[it.uid] == true }.map { it.uid }
+                            val absent = classRoster.filter { presentMap[it.uid] != true }.map { it.uid }
+                            onSaveAttendance(cls.id, todayKey, present, absent)
+                            showAttendanceSheet = false
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text("Save Attendance")
+                    }
+                }
+            }
+        }
+
+        // Bulk CSV Enrollment Sheet
+        PyStudioExpandableBottomSheet(
+            visible = showCsvEnrollSheet && selectedClassroom != null,
+            title = "Bulk CSV Student Enrollment",
+            subtitle = "Format per line: USER_ID,CLASS_XI,A,101",
+            initialDetent = SheetDetent.EXPANDED,
+            availableDetents = listOf(SheetDetent.MEDIUM, SheetDetent.EXPANDED),
+            onDismiss = { showCsvEnrollSheet = false },
+            testTagName = "teacher_csv_enroll_sheet"
+        ) {
+            var csvInput by remember { mutableStateOf("STU11A01,CLASS_XI,A,101") }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = csvInput,
+                    onValueChange = { csvInput = it },
+                    label = { Text("Paste CSV Rows") },
+                    minLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        val cls = selectedClassroom ?: return@Button
+                        onBulkEnrollCsv(cls.id, csvInput)
+                        showCsvEnrollSheet = false
+                    },
+                    enabled = csvInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Enroll CSV Batch")
                 }
             }
         }
